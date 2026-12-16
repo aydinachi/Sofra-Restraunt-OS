@@ -1,0 +1,562 @@
+import React, { useMemo, useState } from 'react';
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
+import {
+  BookmarkCheck,
+  CheckCircle2,
+  Download,
+  FileSpreadsheet,
+  FileText,
+  Printer,
+  ShieldCheck,
+} from 'lucide-react';
+import { useApp } from '../context/AppContext';
+import { getPaymentMethodLabel, t } from '../i18n/translations';
+import {
+  buildRevenueSeries,
+  computeFinancialTotals,
+  DatePeriod,
+  exportFinancialPdf,
+  exportTransactionsCsv,
+  getDateBounds,
+} from '../lib/analytics';
+import { formatBam, roundBam } from '../lib/validation';
+import { PaymentStatusBadge } from '../components/StatusBadge';
+
+interface AccountantDashboardProps {
+  activeTab: string;
+}
+
+export const AccountantDashboard: React.FC<AccountantDashboardProps> = ({ activeTab }) => {
+  const {
+    language,
+    restaurant,
+    orders,
+    transactions,
+    reports,
+    saveReportSnapshot,
+    showToast,
+  } = useApp();
+
+  const [period, setPeriod] = useState<DatePeriod>('30d');
+  const [customStart, setCustomStart] = useState<string>(
+    new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10)
+  );
+  const [customEnd, setCustomEnd] = useState<string>(
+    new Date().toISOString().slice(0, 10)
+  );
+  const [methodFilter, setMethodFilter] = useState<'all' | 'cash' | 'online_card'>('all');
+  const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [searchQuery, setSearchQuery] = useState<string>('');
+
+  // Fixed comparative windows (Daily / Weekly / Monthly)
+  const dailyFin = useMemo(() => {
+    const b = getDateBounds('today');
+    return computeFinancialTotals(
+      transactions.filter((tx) => tx.occurredAtMs >= b.startMs && tx.occurredAtMs <= b.endMs)
+    );
+  }, [transactions]);
+
+  const weeklyFin = useMemo(() => {
+    const b = getDateBounds('7d');
+    return computeFinancialTotals(
+      transactions.filter((tx) => tx.occurredAtMs >= b.startMs && tx.occurredAtMs <= b.endMs)
+    );
+  }, [transactions]);
+
+  const monthlyFin = useMemo(() => {
+    const b = getDateBounds('month');
+    return computeFinancialTotals(
+      transactions.filter((tx) => tx.occurredAtMs >= b.startMs && tx.occurredAtMs <= b.endMs)
+    );
+  }, [transactions]);
+
+  // Active filtered ledger
+  const bounds = useMemo(
+    () => getDateBounds(period, customStart, customEnd),
+    [period, customStart, customEnd]
+  );
+
+  const filteredTransactions = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return transactions
+      .filter((tx) => tx.occurredAtMs >= bounds.startMs && tx.occurredAtMs <= bounds.endMs)
+      .filter((tx) => (methodFilter === 'all' ? true : tx.paymentMethod === methodFilter))
+      .filter((tx) => (statusFilter === 'all' ? true : tx.status === statusFilter))
+      .filter((tx) => {
+        if (!q) return true;
+        return (
+          tx.orderCode.toLowerCase().includes(q) ||
+          tx.id.toLowerCase().includes(q) ||
+          tx.referenceCode.toLowerCase().includes(q)
+        );
+      })
+      .sort((a, b) => b.occurredAtMs - a.occurredAtMs);
+  }, [transactions, bounds, methodFilter, statusFilter, searchQuery]);
+
+  const periodTotals = useMemo(
+    () => computeFinancialTotals(filteredTransactions),
+    [filteredTransactions]
+  );
+
+  const filteredOrdersCount = useMemo(
+    () =>
+      orders.filter(
+        (o) =>
+          o.occurredAtMs >= bounds.startMs &&
+          o.occurredAtMs <= bounds.endMs &&
+          o.status !== 'cancelled'
+      ).length,
+    [orders, bounds]
+  );
+
+  // Order-to-Transaction reconciliation check (avoids double counting)
+  const unsettledOrders = useMemo(
+    () =>
+      orders.filter(
+        (o) => o.status !== 'cancelled' && o.paymentStatus === 'pending'
+      ),
+    [orders]
+  );
+
+  const chartSeries = useMemo(
+    () => buildRevenueSeries(filteredTransactions),
+    [filteredTransactions]
+  );
+
+  const estimatedPdv = useMemo(() => {
+    const rate = restaurant.taxRatePercent / 100;
+    const net = roundBam(periodTotals.totalRevenueBam / (1 + rate));
+    const vat = roundBam(periodTotals.totalRevenueBam - net);
+    return { net, vat };
+  }, [periodTotals.totalRevenueBam, restaurant.taxRatePercent]);
+
+  const handleSaveSnapshot = async () => {
+    const periodMap: Record<DatePeriod, 'daily' | 'weekly' | 'monthly' | 'custom'> = {
+      today: 'daily',
+      '7d': 'weekly',
+      '30d': 'monthly',
+      month: 'monthly',
+      custom: 'custom',
+    };
+    await saveReportSnapshot({
+      periodType: periodMap[period],
+      startDate: bounds.startLabel,
+      endDate: bounds.endLabel,
+      totalRevenueBam: periodTotals.totalRevenueBam,
+      cashRevenueBam: periodTotals.cashRevenueBam,
+      cardRevenueBam: periodTotals.cardRevenueBam,
+      transactionCount: periodTotals.completedCount,
+      orderCount: filteredOrdersCount,
+    });
+    showToast('Financial report snapshot archived.');
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Header & Read-Only Compliance Notice */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div>
+          <div className="flex items-center gap-2">
+            <h1 className="font-display text-2xl font-bold text-slate-900">
+              Financial Accounting &amp; Ledger
+            </h1>
+            <span className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-0.5 text-xs font-medium text-slate-600">
+              <ShieldCheck className="h-3.5 w-3.5 text-emerald-800" />
+              Read-Only Ledger
+            </span>
+          </div>
+          <p className="text-xs text-slate-500 mt-0.5">
+            {restaurant.name} · All totals computed directly from settled transactions (PDV{' '}
+            {restaurant.taxRatePercent}%)
+          </p>
+        </div>
+
+        <div className="no-print flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() =>
+              exportTransactionsCsv(
+                filteredTransactions,
+                `sofra_ledger_${bounds.startLabel}_to_${bounds.endLabel}.csv`
+              )
+            }
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+          >
+            <FileSpreadsheet className="h-4 w-4 text-emerald-800" />
+            <span>{t(language, 'exportCsv')}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              exportFinancialPdf(
+                restaurant.name,
+                `${bounds.startLabel} to ${bounds.endLabel}`,
+                filteredTransactions,
+                periodTotals
+              )
+            }
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+          >
+            <FileText className="h-4 w-4 text-rose-700" />
+            <span>{t(language, 'exportPdf')}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 cursor-pointer"
+          >
+            <Printer className="h-4 w-4" />
+            <span>{t(language, 'printReport')}</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Daily / Weekly / Monthly Revenue Comparison */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="rounded-2xl border border-slate-200 bg-white p-5">
+          <p className="text-xs font-medium text-slate-500">Daily Revenue (Today)</p>
+          <p className="mt-1.5 font-mono text-2xl font-bold text-slate-900 tabular-nums">
+            {formatBam(dailyFin.totalRevenueBam)}
+          </p>
+          <p className="mt-1 text-xs text-slate-500 font-mono tabular-nums">
+            Cash: {formatBam(dailyFin.cashRevenueBam)} · Card:{' '}
+            {formatBam(dailyFin.cardRevenueBam)}
+          </p>
+        </div>
+        <div className="rounded-2xl border border-slate-200 bg-white p-5">
+          <p className="text-xs font-medium text-slate-500">Weekly Revenue (Last 7 Days)</p>
+          <p className="mt-1.5 font-mono text-2xl font-bold text-slate-900 tabular-nums">
+            {formatBam(weeklyFin.totalRevenueBam)}
+          </p>
+          <p className="mt-1 text-xs text-slate-500 font-mono tabular-nums">
+            {weeklyFin.completedCount} settled transactions
+          </p>
+        </div>
+        <div className="rounded-2xl border border-slate-200 bg-white p-5">
+          <p className="text-xs font-medium text-slate-500">Monthly Revenue (This Month)</p>
+          <p className="mt-1.5 font-mono text-2xl font-bold text-emerald-800 tabular-nums">
+            {formatBam(monthlyFin.totalRevenueBam)}
+          </p>
+          <p className="mt-1 text-xs text-slate-500 font-mono tabular-nums">
+            {monthlyFin.completedCount} settled transactions
+          </p>
+        </div>
+      </div>
+
+      {/* Period & Method Filter Bar */}
+      <div className="no-print rounded-2xl border border-slate-200 bg-white p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          {(
+            [
+              { id: 'today', label: t(language, 'periodToday') },
+              { id: '7d', label: t(language, 'period7d') },
+              { id: '30d', label: t(language, 'period30d') },
+              { id: 'month', label: t(language, 'periodMonth') },
+              { id: 'custom', label: t(language, 'periodCustom') },
+            ] as { id: DatePeriod; label: string }[]
+          ).map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              onClick={() => setPeriod(p.id)}
+              className={`rounded-lg px-3 py-1.5 text-xs font-semibold cursor-pointer ${
+                period === p.id
+                  ? 'bg-emerald-800 text-white'
+                  : 'border border-slate-200 bg-white text-slate-700'
+              }`}
+            >
+              {p.label}
+            </button>
+          ))}
+          {period === 'custom' && (
+            <div className="flex items-center gap-1.5">
+              <input
+                type="date"
+                value={customStart}
+                onChange={(e) => setCustomStart(e.target.value)}
+                className="rounded-lg border border-slate-200 px-2 py-1 text-xs"
+              />
+              <input
+                type="date"
+                value={customEnd}
+                onChange={(e) => setCustomEnd(e.target.value)}
+                className="rounded-lg border border-slate-200 px-2 py-1 text-xs"
+              />
+            </div>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Order ID or Ref..."
+            className="rounded-xl border border-slate-200 px-3 py-1.5 text-xs min-h-[38px]"
+          />
+          <select
+            value={methodFilter}
+            onChange={(e) => setMethodFilter(e.target.value as 'all' | 'cash' | 'online_card')}
+            className="rounded-xl border border-slate-200 px-2.5 py-1.5 text-xs min-h-[38px]"
+          >
+            <option value="all">All Methods</option>
+            <option value="cash">Cash</option>
+            <option value="online_card">Online Card</option>
+          </select>
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="rounded-xl border border-slate-200 px-2.5 py-1.5 text-xs min-h-[38px]"
+          >
+            <option value="all">All Statuses</option>
+            <option value="completed">Completed</option>
+            <option value="pending">Pending</option>
+            <option value="failed">Failed</option>
+            <option value="refunded">Refunded</option>
+          </select>
+        </div>
+      </div>
+
+      {/* LEDGER VIEW */}
+      {activeTab === 'ledger' && (
+        <div className="space-y-6">
+          {/* Reconciliation Summary Strip */}
+          <div className="rounded-2xl border border-slate-200 bg-white p-5 grid grid-cols-2 lg:grid-cols-5 gap-4 text-xs">
+            <div>
+              <p className="text-slate-500">Selected Period Total</p>
+              <p className="mt-1 font-mono text-lg font-bold text-slate-900 tabular-nums">
+                {formatBam(periodTotals.totalRevenueBam)}
+              </p>
+            </div>
+            <div>
+              <p className="text-slate-500">Net Revenue (Excl. PDV)</p>
+              <p className="mt-1 font-mono text-lg font-bold text-slate-900 tabular-nums">
+                {formatBam(estimatedPdv.net)}
+              </p>
+            </div>
+            <div>
+              <p className="text-slate-500">PDV Tax ({restaurant.taxRatePercent}%)</p>
+              <p className="mt-1 font-mono text-lg font-bold text-slate-700 tabular-nums">
+                {formatBam(estimatedPdv.vat)}
+              </p>
+            </div>
+            <div>
+              <p className="text-slate-500">Cash vs Card</p>
+              <p className="mt-1 font-mono text-sm font-bold text-slate-900 tabular-nums">
+                {formatBam(periodTotals.cashRevenueBam)} / {formatBam(periodTotals.cardRevenueBam)}
+              </p>
+            </div>
+            <div>
+              <p className="text-slate-500">Unsettled Active Bills</p>
+              <p className="mt-1 font-mono text-lg font-bold text-amber-700 tabular-nums">
+                {unsettledOrders.length}
+              </p>
+            </div>
+          </div>
+
+          {/* Transactions Table */}
+          <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600">
+                <tr>
+                  <th className="px-4 py-3">Transaction ID</th>
+                  <th className="px-4 py-3">Order ID</th>
+                  <th className="px-4 py-3">Timestamp</th>
+                  <th className="px-4 py-3">Method</th>
+                  <th className="px-4 py-3">Gateway / Ref</th>
+                  <th className="px-4 py-3">Status</th>
+                  <th className="px-4 py-3 text-right">Amount</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {filteredTransactions.length === 0 ? (
+                  <tr>
+                    <td colSpan={7} className="px-4 py-10 text-center text-xs text-slate-500">
+                      No transactions match the selected filters.
+                    </td>
+                  </tr>
+                ) : (
+                  filteredTransactions.map((tx) => (
+                    <tr key={tx.id} className="hover:bg-slate-50/70">
+                      <td className="px-4 py-3 font-mono text-xs text-slate-600">
+                        {tx.id}
+                      </td>
+                      <td className="px-4 py-3 font-mono text-xs font-bold text-slate-900 tabular-nums">
+                        {tx.orderCode}
+                      </td>
+                      <td className="px-4 py-3 font-mono text-xs text-slate-600 tabular-nums">
+                        {new Date(tx.occurredAtMs).toLocaleString()}
+                      </td>
+                      <td className="px-4 py-3 text-xs text-slate-800">
+                        {getPaymentMethodLabel(tx.paymentMethod, language)}
+                      </td>
+                      <td className="px-4 py-3 font-mono text-xs text-slate-500">
+                        {tx.referenceCode}
+                      </td>
+                      <td className="px-4 py-3">
+                        <PaymentStatusBadge status={tx.status} lang={language} />
+                      </td>
+                      <td className="px-4 py-3 text-right font-mono text-xs font-bold text-slate-900 tabular-nums">
+                        {formatBam(tx.amountBam)}
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* REPORTS & EXPORTS VIEW */}
+      {activeTab === 'reports' && (
+        <div className="space-y-6">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div className="lg:col-span-8 rounded-2xl border border-slate-200 bg-white p-5">
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="font-display text-base font-bold text-slate-900">
+                  Revenue Reconciliation Chart ({bounds.startLabel} to {bounds.endLabel})
+                </h2>
+                <button
+                  type="button"
+                  onClick={handleSaveSnapshot}
+                  className="no-print inline-flex items-center gap-1.5 rounded-xl bg-emerald-800 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-900 cursor-pointer"
+                >
+                  <BookmarkCheck className="h-4 w-4" />
+                  <span>{t(language, 'saveSnapshot')}</span>
+                </button>
+              </div>
+              <div className="h-64">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={chartSeries}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                    <XAxis dataKey="date" tick={{ fontSize: 11 }} />
+                    <YAxis tick={{ fontSize: 11 }} />
+                    <Tooltip />
+                    <Bar dataKey="card" name="Online Card" stackId="a" fill="#0D6E52" />
+                    <Bar dataKey="cash" name="Cash" stackId="a" fill="#1E293B" />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+
+            <div className="lg:col-span-4 rounded-2xl border border-slate-200 bg-white p-5 space-y-4">
+              <h3 className="font-display text-base font-bold text-slate-900">
+                Download &amp; Print Actions
+              </h3>
+              <div className="space-y-2.5 text-xs text-slate-600">
+                <p>
+                  Period: <strong className="font-mono text-slate-900">{bounds.startLabel}</strong> to{' '}
+                  <strong className="font-mono text-slate-900">{bounds.endLabel}</strong>
+                </p>
+                <p>
+                  Settled Revenue:{' '}
+                  <strong className="font-mono text-slate-900">
+                    {formatBam(periodTotals.totalRevenueBam)}
+                  </strong>
+                </p>
+                <p>
+                  Transactions: <strong className="font-mono">{periodTotals.completedCount}</strong>
+                </p>
+              </div>
+              <div className="space-y-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    exportFinancialPdf(
+                      restaurant.name,
+                      `${bounds.startLabel} to ${bounds.endLabel}`,
+                      filteredTransactions,
+                      periodTotals
+                    )
+                  }
+                  className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-800 py-2.5 text-xs font-semibold text-white hover:bg-emerald-900 cursor-pointer"
+                >
+                  <Download className="h-4 w-4" />
+                  <span>{t(language, 'exportPdf')}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    exportTransactionsCsv(
+                      filteredTransactions,
+                      `sofra_report_${bounds.startLabel}_${bounds.endLabel}.csv`
+                    )
+                  }
+                  className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                >
+                  <FileSpreadsheet className="h-4 w-4" />
+                  <span>{t(language, 'exportCsv')}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                >
+                  <Printer className="h-4 w-4" />
+                  <span>{t(language, 'printReport')}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Saved Report Snapshots */}
+          <div className="rounded-2xl border border-slate-200 bg-white overflow-hidden">
+            <div className="border-b border-slate-200 px-5 py-4 flex items-center gap-2">
+              <CheckCircle2 className="h-4 w-4 text-emerald-800" />
+              <h3 className="font-display text-base font-bold text-slate-900">
+                Saved Financial Report Snapshots ({reports.length})
+              </h3>
+            </div>
+            {reports.length === 0 ? (
+              <p className="p-6 text-center text-xs text-slate-500">
+                No archived report snapshots yet. Click &ldquo;{t(language, 'saveSnapshot')}&rdquo; to archive this period.
+              </p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="border-b border-slate-200 bg-slate-50 font-semibold text-slate-600">
+                    <tr>
+                      <th className="px-4 py-3">Period</th>
+                      <th className="px-4 py-3">Date Range</th>
+                      <th className="px-4 py-3 text-right">Cash</th>
+                      <th className="px-4 py-3 text-right">Card</th>
+                      <th className="px-4 py-3 text-right">Total Revenue</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {reports.map((rep) => (
+                      <tr key={rep.id}>
+                        <td className="px-4 py-3 font-semibold uppercase">{rep.periodType}</td>
+                        <td className="px-4 py-3 font-mono text-slate-600">
+                          {rep.startDate} to {rep.endDate}
+                        </td>
+                        <td className="px-4 py-3 text-right font-mono tabular-nums">
+                          {formatBam(rep.cashRevenueBam)}
+                        </td>
+                        <td className="px-4 py-3 text-right font-mono tabular-nums">
+                          {formatBam(rep.cardRevenueBam)}
+                        </td>
+                        <td className="px-4 py-3 text-right font-mono font-bold text-emerald-800 tabular-nums">
+                          {formatBam(rep.totalRevenueBam)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

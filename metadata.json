@@ -1,0 +1,6 @@
+{
+  "name": "Sofra Restaurant OS",
+  "description": "All-in-one restaurant management system, mobile ordering, Kitchen Display System (KDS), inventory, reservations, and accounting platform.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

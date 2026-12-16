@@ -1,0 +1,661 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Connection check endpoint (used strictly by startup testConnection)
+    match /test/connection {
+      allow get: if true;
+      allow list, write: if false;
+    }
+
+    // Seed sentinel (owner-only)
+    match /meta/{docId} {
+      allow get, create, update: if isValidId(docId) && isOwnerRole();
+      allow list, delete: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Global Helpers
+    // -------------------------------------------------------------------------
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'aydinachi@gmail.com';
+    }
+
+    function userDocExists() {
+      return exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function userRole() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+    }
+
+    function isOwnerRole() {
+      return isBootstrappedAdmin() || (isVerifiedUser() && userDocExists() && userRole() == 'owner');
+    }
+
+    function isWaiterRole() {
+      return isOwnerRole() || (isVerifiedUser() && userDocExists() && userRole() == 'waiter');
+    }
+
+    function isChefRole() {
+      return isOwnerRole() || (isVerifiedUser() && userDocExists() && userRole() == 'chef');
+    }
+
+    function isAccountantRole() {
+      return isOwnerRole() || (isVerifiedUser() && userDocExists() && userRole() == 'accountant');
+    }
+
+    function isStaff() {
+      return isWaiterRole() || isChefRole() || isOwnerRole();
+    }
+
+    function isValidLang(lang) {
+      return lang in ['bs', 'en', 'de'];
+    }
+
+    function isValidRole(role) {
+      return role in ['customer', 'waiter', 'chef', 'owner', 'accountant'];
+    }
+
+    // -------------------------------------------------------------------------
+    // Validation Blueprints
+    // -------------------------------------------------------------------------
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'role', 'isStudentVerified', 'preferredLang', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'role', 'isStudentVerified', 'preferredLang', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && isValidRole(data.role)
+        && data.isStudentVerified is bool
+        && isValidLang(data.preferredLang);
+    }
+
+    function isValidRestaurant(data) {
+      return data.keys().hasAll(['id', 'name', 'address', 'phone', 'currency', 'studentDiscountPercent', 'taxRatePercent', 'paymentProviderMode', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'name', 'address', 'phone', 'currency', 'studentDiscountPercent', 'taxRatePercent', 'paymentProviderMode', 'updatedAt'])
+        && isValidId(data.id)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.address is string && data.address.size() <= 200
+        && data.phone is string && data.phone.size() <= 40
+        && data.currency == 'BAM'
+        && data.studentDiscountPercent is number && data.studentDiscountPercent >= 0 && data.studentDiscountPercent <= 50
+        && data.taxRatePercent is number && data.taxRatePercent >= 0 && data.taxRatePercent <= 30
+        && data.paymentProviderMode in ['demo', 'stripe_configured'];
+    }
+
+    function isValidTable(data) {
+      return data.keys().hasAll(['id', 'number', 'label', 'capacity', 'zone', 'status', 'activeOrderId', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'number', 'label', 'capacity', 'zone', 'status', 'activeOrderId', 'updatedAt'])
+        && isValidId(data.id)
+        && data.number is int && data.number >= 1 && data.number <= 200
+        && data.label is string && data.label.size() >= 1 && data.label.size() <= 40
+        && data.capacity is int && data.capacity >= 1 && data.capacity <= 30
+        && data.zone is string && data.zone.size() <= 40
+        && data.status in ['available', 'occupied', 'reserved']
+        && data.activeOrderId is string && data.activeOrderId.size() <= 128;
+    }
+
+    function isValidCategory(data) {
+      return data.keys().hasAll(['id', 'nameBs', 'nameEn', 'nameDe', 'sortOrder', 'isActive', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'nameBs', 'nameEn', 'nameDe', 'sortOrder', 'isActive', 'updatedAt'])
+        && isValidId(data.id)
+        && data.nameBs is string && data.nameBs.size() >= 1 && data.nameBs.size() <= 80
+        && data.nameEn is string && data.nameEn.size() >= 1 && data.nameEn.size() <= 80
+        && data.nameDe is string && data.nameDe.size() >= 1 && data.nameDe.size() <= 80
+        && data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 500
+        && data.isActive is bool;
+    }
+
+    function isValidMenuItem(data) {
+      return data.keys().hasAll([
+          'id', 'categoryId', 'nameBs', 'nameEn', 'nameDe',
+          'descriptionBs', 'descriptionEn', 'descriptionDe',
+          'priceBam', 'discountPercent', 'isStudentMenu', 'studentPriceBam',
+          'imageUrl', 'allergens', 'ingredients', 'prepMinutesEstimate', 'isAvailable', 'isDemo', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'categoryId', 'nameBs', 'nameEn', 'nameDe',
+          'descriptionBs', 'descriptionEn', 'descriptionDe',
+          'priceBam', 'discountPercent', 'isStudentMenu', 'studentPriceBam',
+          'imageUrl', 'allergens', 'ingredients', 'prepMinutesEstimate', 'isAvailable', 'isDemo', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.categoryId)
+        && data.nameBs is string && data.nameBs.size() >= 1 && data.nameBs.size() <= 120
+        && data.nameEn is string && data.nameEn.size() >= 1 && data.nameEn.size() <= 120
+        && data.nameDe is string && data.nameDe.size() >= 1 && data.nameDe.size() <= 120
+        && data.descriptionBs is string && data.descriptionBs.size() <= 500
+        && data.descriptionEn is string && data.descriptionEn.size() <= 500
+        && data.descriptionDe is string && data.descriptionDe.size() <= 500
+        && data.priceBam is number && data.priceBam >= 0 && data.priceBam <= 10000
+        && data.discountPercent is number && data.discountPercent >= 0 && data.discountPercent <= 90
+        && data.isStudentMenu is bool
+        && data.studentPriceBam is number && data.studentPriceBam >= 0 && data.studentPriceBam <= 10000
+        && data.imageUrl is string && data.imageUrl.size() <= 400
+        && data.allergens is list && data.allergens.size() <= 10
+        && (data.allergens.size() == 0 || data.allergens[0] is string)
+        && data.ingredients is list && data.ingredients.size() <= 15
+        && (data.ingredients.size() == 0 || data.ingredients[0] is map)
+        && data.prepMinutesEstimate is int && data.prepMinutesEstimate >= 1 && data.prepMinutesEstimate <= 180
+        && data.isAvailable is bool
+        && data.isDemo is bool;
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll([
+          'id', 'orderCode', 'restaurantId', 'customerId', 'customerName',
+          'waiterId', 'tableId', 'tableNumber', 'orderType', 'items',
+          'allergiesSummary', 'specialInstructions', 'subtotalBam', 'discountBam', 'totalBam',
+          'status', 'paymentStatus', 'paymentMethod', 'estimatedPrepMinutes', 'statusHistory',
+          'occurredAtMs', 'isDemo', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'orderCode', 'restaurantId', 'customerId', 'customerName',
+          'waiterId', 'tableId', 'tableNumber', 'orderType', 'items',
+          'allergiesSummary', 'specialInstructions', 'subtotalBam', 'discountBam', 'totalBam',
+          'status', 'paymentStatus', 'paymentMethod', 'estimatedPrepMinutes', 'statusHistory',
+          'occurredAtMs', 'isDemo', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.orderCode is string && data.orderCode.size() >= 3 && data.orderCode.size() <= 32 && data.orderCode.matches('^[a-zA-Z0-9_\\-]+$')
+        && isValidId(data.restaurantId)
+        && isValidId(data.customerId)
+        && data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 120
+        && data.waiterId is string && data.waiterId.size() <= 128
+        && data.tableId is string && data.tableId.size() <= 64
+        && data.tableNumber is int && data.tableNumber >= 0 && data.tableNumber <= 200
+        && data.orderType in ['dine_in', 'takeaway']
+        && data.items is list && data.items.size() >= 1 && data.items.size() <= 40
+        && data.items[0] is map
+        && data.allergiesSummary is string && data.allergiesSummary.size() <= 300
+        && data.specialInstructions is string && data.specialInstructions.size() <= 500
+        && data.subtotalBam is number && data.subtotalBam >= 0 && data.subtotalBam <= 100000
+        && data.discountBam is number && data.discountBam >= 0 && data.discountBam <= 100000
+        && data.totalBam is number && data.totalBam >= 0 && data.totalBam <= 100000
+        && data.status in ['new', 'accepted', 'preparing', 'ready', 'served', 'completed', 'cancelled']
+        && data.paymentStatus in ['pending', 'completed', 'failed', 'refunded']
+        && data.paymentMethod in ['cash', 'online_card']
+        && data.estimatedPrepMinutes is int && data.estimatedPrepMinutes >= 0 && data.estimatedPrepMinutes <= 240
+        && data.statusHistory is list && data.statusHistory.size() >= 1 && data.statusHistory.size() <= 15
+        && data.statusHistory[0] is map
+        && data.occurredAtMs is int && data.occurredAtMs > 0
+        && data.isDemo is bool;
+    }
+
+    function isValidTransaction(data) {
+      return data.keys().hasAll([
+          'id', 'orderId', 'orderCode', 'customerId', 'amountBam', 'currency',
+          'paymentMethod', 'status', 'provider', 'referenceCode', 'recordedByUid',
+          'occurredAtMs', 'isDemo', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'orderId', 'orderCode', 'customerId', 'amountBam', 'currency',
+          'paymentMethod', 'status', 'provider', 'referenceCode', 'recordedByUid',
+          'occurredAtMs', 'isDemo', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.orderId)
+        && data.orderCode is string && data.orderCode.size() >= 3 && data.orderCode.size() <= 32
+        && isValidId(data.customerId)
+        && data.amountBam is number && data.amountBam >= 0 && data.amountBam <= 100000
+        && data.currency == 'BAM'
+        && data.paymentMethod in ['cash', 'online_card']
+        && data.status in ['pending', 'completed', 'failed', 'refunded']
+        && data.provider in ['cash_register', 'demo_card_gateway', 'stripe']
+        && data.referenceCode is string && data.referenceCode.size() <= 64
+        && isValidId(data.recordedByUid)
+        && data.occurredAtMs is int && data.occurredAtMs > 0
+        && data.isDemo is bool;
+    }
+
+    function isValidReservation(data) {
+      return data.keys().hasAll([
+          'id', 'customerId', 'customerName', 'customerPhone', 'partySize',
+          'tableId', 'tableNumber', 'date', 'timeSlot', 'status', 'notes',
+          'isDemo', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'customerId', 'customerName', 'customerPhone', 'partySize',
+          'tableId', 'tableNumber', 'date', 'timeSlot', 'status', 'notes',
+          'isDemo', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.customerId)
+        && data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 120
+        && data.customerPhone is string && data.customerPhone.size() <= 40
+        && data.partySize is int && data.partySize >= 1 && data.partySize <= 30
+        && data.tableId is string && data.tableId.size() <= 64
+        && data.tableNumber is int && data.tableNumber >= 0 && data.tableNumber <= 200
+        && data.date is string && data.date.size() >= 8 && data.date.size() <= 20
+        && data.timeSlot is string && data.timeSlot.size() >= 4 && data.timeSlot.size() <= 16
+        && data.status in ['pending', 'confirmed', 'seated', 'completed', 'cancelled']
+        && data.notes is string && data.notes.size() <= 300
+        && data.isDemo is bool;
+    }
+
+    function isValidInventoryItem(data) {
+      return data.keys().hasAll(['id', 'nameBs', 'nameEn', 'nameDe', 'unit', 'currentStock', 'minThreshold', 'costPerUnitBam', 'supplier', 'isDemo', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'nameBs', 'nameEn', 'nameDe', 'unit', 'currentStock', 'minThreshold', 'costPerUnitBam', 'supplier', 'isDemo', 'updatedAt'])
+        && isValidId(data.id)
+        && data.nameBs is string && data.nameBs.size() >= 1 && data.nameBs.size() <= 100
+        && data.nameEn is string && data.nameEn.size() >= 1 && data.nameEn.size() <= 100
+        && data.nameDe is string && data.nameDe.size() >= 1 && data.nameDe.size() <= 100
+        && data.unit in ['kg', 'g', 'l', 'ml', 'pcs']
+        && data.currentStock is number && data.currentStock >= 0 && data.currentStock <= 1000000
+        && data.minThreshold is number && data.minThreshold >= 0 && data.minThreshold <= 1000000
+        && data.costPerUnitBam is number && data.costPerUnitBam >= 0 && data.costPerUnitBam <= 100000
+        && data.supplier is string && data.supplier.size() <= 120
+        && data.isDemo is bool;
+    }
+
+    function isValidInventoryMovement(data) {
+      return data.keys().hasAll(['id', 'inventoryId', 'itemName', 'type', 'quantityDelta', 'reason', 'orderId', 'recordedByUid', 'occurredAtMs', 'isDemo', 'createdAt'])
+        && data.keys().hasOnly(['id', 'inventoryId', 'itemName', 'type', 'quantityDelta', 'reason', 'orderId', 'recordedByUid', 'occurredAtMs', 'isDemo', 'createdAt'])
+        && isValidId(data.id)
+        && isValidId(data.inventoryId)
+        && data.itemName is string && data.itemName.size() >= 1 && data.itemName.size() <= 100
+        && data.type in ['incoming', 'consumed', 'adjustment']
+        && data.quantityDelta is number
+        && data.reason is string && data.reason.size() <= 200
+        && data.orderId is string && data.orderId.size() <= 128
+        && isValidId(data.recordedByUid)
+        && data.occurredAtMs is int && data.occurredAtMs > 0
+        && data.isDemo is bool;
+    }
+
+    function isValidReview(data) {
+      return data.keys().hasAll(['id', 'orderId', 'orderCode', 'customerId', 'customerName', 'rating', 'comment', 'ownerReply', 'occurredAtMs', 'isDemo', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'orderId', 'orderCode', 'customerId', 'customerName', 'rating', 'comment', 'ownerReply', 'occurredAtMs', 'isDemo', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && isValidId(data.orderId)
+        && data.orderCode is string && data.orderCode.size() >= 3 && data.orderCode.size() <= 32
+        && isValidId(data.customerId)
+        && data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 120
+        && data.rating is int && data.rating >= 1 && data.rating <= 5
+        && data.comment is string && data.comment.size() <= 500
+        && data.ownerReply is string && data.ownerReply.size() <= 500
+        && data.occurredAtMs is int && data.occurredAtMs > 0
+        && data.isDemo is bool;
+    }
+
+    function isValidComplaint(data) {
+      return data.keys().hasAll(['id', 'orderId', 'orderCode', 'customerId', 'customerName', 'category', 'subject', 'description', 'status', 'ownerResponse', 'occurredAtMs', 'isDemo', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'orderId', 'orderCode', 'customerId', 'customerName', 'category', 'subject', 'description', 'status', 'ownerResponse', 'occurredAtMs', 'isDemo', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && isValidId(data.orderId)
+        && data.orderCode is string && data.orderCode.size() >= 3 && data.orderCode.size() <= 32
+        && isValidId(data.customerId)
+        && data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 120
+        && data.category in ['food_quality', 'wait_time', 'wrong_order', 'service', 'billing', 'other']
+        && data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 140
+        && data.description is string && data.description.size() >= 1 && data.description.size() <= 800
+        && data.status in ['open', 'in_review', 'resolved']
+        && data.ownerResponse is string && data.ownerResponse.size() <= 600
+        && data.occurredAtMs is int && data.occurredAtMs > 0
+        && data.isDemo is bool;
+    }
+
+    function isValidNotification(data) {
+      return data.keys().hasAll(['id', 'targetRole', 'targetUserId', 'orderId', 'orderCode', 'title', 'message', 'type', 'isRead', 'createdByUid', 'occurredAtMs', 'createdAt'])
+        && data.keys().hasOnly(['id', 'targetRole', 'targetUserId', 'orderId', 'orderCode', 'title', 'message', 'type', 'isRead', 'createdByUid', 'occurredAtMs', 'createdAt'])
+        && isValidId(data.id)
+        && isValidRole(data.targetRole)
+        && data.targetUserId is string && data.targetUserId.size() <= 128
+        && data.orderId is string && data.orderId.size() <= 128
+        && data.orderCode is string && data.orderCode.size() <= 32
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.message is string && data.message.size() >= 1 && data.message.size() <= 300
+        && data.type in ['order_new', 'order_ready', 'low_stock', 'complaint', 'reservation']
+        && data.isRead is bool
+        && isValidId(data.createdByUid)
+        && data.occurredAtMs is int && data.occurredAtMs > 0;
+    }
+
+    function isValidReport(data) {
+      return data.keys().hasAll(['id', 'periodType', 'startDate', 'endDate', 'totalRevenueBam', 'cashRevenueBam', 'cardRevenueBam', 'transactionCount', 'orderCount', 'generatedByUid', 'createdAt'])
+        && data.keys().hasOnly(['id', 'periodType', 'startDate', 'endDate', 'totalRevenueBam', 'cashRevenueBam', 'cardRevenueBam', 'transactionCount', 'orderCount', 'generatedByUid', 'createdAt'])
+        && isValidId(data.id)
+        && data.periodType in ['daily', 'weekly', 'monthly', 'custom']
+        && data.startDate is string && data.startDate.size() >= 8 && data.startDate.size() <= 20
+        && data.endDate is string && data.endDate.size() >= 8 && data.endDate.size() <= 20
+        && data.totalRevenueBam is number && data.totalRevenueBam >= 0
+        && data.cashRevenueBam is number && data.cashRevenueBam >= 0
+        && data.cardRevenueBam is number && data.cardRevenueBam >= 0
+        && data.transactionCount is int && data.transactionCount >= 0
+        && data.orderCount is int && data.orderCount >= 0
+        && isValidId(data.generatedByUid);
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection Rules
+    // -------------------------------------------------------------------------
+
+    // 1. Users (PII isolated)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isSignedIn() && (request.auth.uid == userId || isOwnerRole());
+      allow list: if isOwnerRole();
+      allow create: if isValidId(userId)
+        && isVerifiedUser()
+        && isValidUserProfile(incoming())
+        && incoming().uid == userId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          isOwnerRole() ||
+          (request.auth.uid == userId && incoming().role == 'customer' && incoming().isStudentVerified == false)
+        );
+      allow update: if isValidId(userId)
+        && isVerifiedUser()
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isOwnerRole() ||
+          (
+            request.auth.uid == userId
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'preferredLang', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(userId) && isOwnerRole();
+    }
+
+    // 2. Restaurants (Public config read, Owner write)
+    match /restaurants/{restaurantId} {
+      allow get: if isValidId(restaurantId);
+      allow list: if true;
+      allow create: if isValidId(restaurantId) && isOwnerRole() && isValidRestaurant(incoming()) && incoming().updatedAt == request.time;
+      allow update: if isValidId(restaurantId) && isOwnerRole() && isValidRestaurant(incoming()) && incoming().id == existing().id && incoming().updatedAt == request.time;
+      allow delete: if isValidId(restaurantId) && isOwnerRole();
+    }
+
+    // 3. Dining Tables
+    match /tables/{tableId} {
+      allow get: if isValidId(tableId);
+      allow list: if true;
+      allow create: if isValidId(tableId) && isOwnerRole() && isValidTable(incoming()) && incoming().updatedAt == request.time;
+      allow update: if isValidId(tableId) && isStaff() && isValidTable(incoming())
+        && incoming().id == existing().id
+        && incoming().updatedAt == request.time
+        && (
+          isOwnerRole() ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'activeOrderId', 'updatedAt'])
+        );
+      allow delete: if isValidId(tableId) && isOwnerRole();
+    }
+
+    // 4. Menu Categories (Public catalog read, Owner write)
+    match /menuCategories/{categoryId} {
+      allow get: if isValidId(categoryId);
+      allow list: if true;
+      allow create: if isValidId(categoryId) && isOwnerRole() && isValidCategory(incoming()) && incoming().updatedAt == request.time;
+      allow update: if isValidId(categoryId) && isOwnerRole() && isValidCategory(incoming()) && incoming().id == existing().id && incoming().updatedAt == request.time;
+      allow delete: if isValidId(categoryId) && isOwnerRole();
+    }
+
+    // 5. Menu Items (Public catalog read, Owner write)
+    match /menuItems/{itemId} {
+      allow get: if isValidId(itemId);
+      allow list: if true;
+      allow create: if isValidId(itemId) && isOwnerRole() && isValidMenuItem(incoming()) && incoming().updatedAt == request.time;
+      allow update: if isValidId(itemId) && isOwnerRole() && isValidMenuItem(incoming()) && incoming().id == existing().id && incoming().updatedAt == request.time;
+      allow delete: if isValidId(itemId) && isOwnerRole();
+    }
+
+    // 6. Orders
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId) && isSignedIn() && (
+        isStaff() || isAccountantRole() || existing().customerId == request.auth.uid
+      );
+      allow list: if isSignedIn() && (
+        isStaff() || isAccountantRole() || resource.data.customerId == request.auth.uid
+      );
+      allow create: if isValidId(orderId)
+        && isVerifiedUser()
+        && isValidOrder(incoming())
+        && incoming().id == orderId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (incoming().status == 'new' || (isOwnerRole() && incoming().isDemo == true))
+        && (
+          isStaff() ||
+          (incoming().customerId == request.auth.uid && incoming().waiterId == '' && incoming().paymentStatus in ['pending', 'completed'])
+        );
+      allow update: if isValidId(orderId)
+        && isVerifiedUser()
+        && isValidOrder(incoming())
+        && incoming().id == existing().id
+        && incoming().orderCode == existing().orderCode
+        && incoming().customerId == existing().customerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isOwnerRole() ||
+          (
+            existing().status != 'completed'
+            && existing().status != 'cancelled'
+            && (
+              // Chef workflow: accept, set ETA, preparing, ready
+              (isChefRole() && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'estimatedPrepMinutes', 'statusHistory', 'updatedAt'])
+                && incoming().status in ['accepted', 'preparing', 'ready']) ||
+              // Waiter workflow: serve, record cash payment, complete, modify items before preparing
+              (isWaiterRole() && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'waiterId', 'paymentStatus', 'paymentMethod', 'items', 'allergiesSummary', 'specialInstructions', 'subtotalBam', 'discountBam', 'totalBam', 'statusHistory', 'updatedAt'])) ||
+              // Customer online payment completion on own order
+              (existing().customerId == request.auth.uid
+                && incoming().diff(existing()).affectedKeys().hasOnly(['paymentStatus', 'paymentMethod', 'updatedAt'])
+                && incoming().paymentMethod == 'online_card')
+            )
+          )
+        );
+      allow delete: if isValidId(orderId) && isOwnerRole();
+    }
+
+    // 7. Financial Transactions (Read by Owner, Accountant, Waiter, or own Customer; immutable delete)
+    match /transactions/{transactionId} {
+      allow get: if isValidId(transactionId) && isSignedIn() && (
+        isOwnerRole() || isAccountantRole() || isWaiterRole() || existing().customerId == request.auth.uid
+      );
+      allow list: if isSignedIn() && (
+        isOwnerRole() || isAccountantRole() || isWaiterRole() || resource.data.customerId == request.auth.uid
+      );
+      allow create: if isValidId(transactionId)
+        && isVerifiedUser()
+        && isValidTransaction(incoming())
+        && incoming().id == transactionId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/orders/$(incoming().orderId))
+        && (
+          isOwnerRole() ||
+          (isWaiterRole() && incoming().recordedByUid == request.auth.uid) ||
+          (incoming().customerId == request.auth.uid && incoming().recordedByUid == request.auth.uid && incoming().paymentMethod == 'online_card')
+        );
+      allow update: if isValidId(transactionId)
+        && isOwnerRole()
+        && isValidTransaction(incoming())
+        && incoming().id == existing().id
+        && incoming().orderId == existing().orderId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // 8. Reservations
+    match /reservations/{reservationId} {
+      allow get: if isValidId(reservationId) && isSignedIn() && (
+        isStaff() || existing().customerId == request.auth.uid
+      );
+      allow list: if isSignedIn() && (
+        isStaff() || resource.data.customerId == request.auth.uid
+      );
+      allow create: if isValidId(reservationId)
+        && isVerifiedUser()
+        && isValidReservation(incoming())
+        && incoming().id == reservationId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          isStaff() ||
+          (incoming().customerId == request.auth.uid && incoming().status == 'pending')
+        );
+      allow update: if isValidId(reservationId)
+        && isVerifiedUser()
+        && isValidReservation(incoming())
+        && incoming().id == existing().id
+        && incoming().customerId == existing().customerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isStaff() ||
+          (existing().customerId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+            && incoming().status == 'cancelled')
+        );
+      allow delete: if isValidId(reservationId) && isOwnerRole();
+    }
+
+    // 9. Inventory
+    match /inventory/{inventoryId} {
+      allow get: if isValidId(inventoryId) && isStaff();
+      allow list: if isStaff();
+      allow create: if isValidId(inventoryId) && isOwnerRole() && isValidInventoryItem(incoming()) && incoming().updatedAt == request.time;
+      allow update: if isValidId(inventoryId)
+        && (isOwnerRole() || isChefRole())
+        && isValidInventoryItem(incoming())
+        && incoming().id == existing().id
+        && incoming().updatedAt == request.time
+        && (
+          isOwnerRole() ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['currentStock', 'updatedAt'])
+        );
+      allow delete: if isValidId(inventoryId) && isOwnerRole();
+    }
+
+    // 10. Inventory Movements
+    match /inventoryMovements/{movementId} {
+      allow get: if isValidId(movementId) && isStaff();
+      allow list: if isStaff();
+      allow create: if isValidId(movementId)
+        && (isOwnerRole() || isChefRole())
+        && isValidInventoryMovement(incoming())
+        && incoming().id == movementId
+        && incoming().createdAt == request.time
+        && existsAfter(/databases/$(database)/documents/inventory/$(incoming().inventoryId))
+        && (isOwnerRole() || incoming().recordedByUid == request.auth.uid);
+      allow update, delete: if false;
+    }
+
+    // 11. Reviews
+    match /reviews/{reviewId} {
+      allow get: if isValidId(reviewId);
+      allow list: if true;
+      allow create: if isValidId(reviewId)
+        && isVerifiedUser()
+        && isValidReview(incoming())
+        && incoming().id == reviewId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/orders/$(incoming().orderId))
+        && (isOwnerRole() || (incoming().customerId == request.auth.uid && incoming().ownerReply == ''));
+      allow update: if isValidId(reviewId)
+        && isOwnerRole()
+        && isValidReview(incoming())
+        && incoming().id == existing().id
+        && incoming().orderId == existing().orderId
+        && incoming().customerId == existing().customerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(reviewId) && isOwnerRole();
+    }
+
+    // 12. Complaints
+    match /complaints/{complaintId} {
+      allow get: if isValidId(complaintId) && isSignedIn() && (
+        isOwnerRole() || existing().customerId == request.auth.uid
+      );
+      allow list: if isSignedIn() && (
+        isOwnerRole() || resource.data.customerId == request.auth.uid
+      );
+      allow create: if isValidId(complaintId)
+        && isVerifiedUser()
+        && isValidComplaint(incoming())
+        && incoming().id == complaintId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/orders/$(incoming().orderId))
+        && (isOwnerRole() || (incoming().customerId == request.auth.uid && incoming().status == 'open' && incoming().ownerResponse == ''));
+      allow update: if isValidId(complaintId)
+        && isOwnerRole()
+        && isValidComplaint(incoming())
+        && incoming().id == existing().id
+        && incoming().orderId == existing().orderId
+        && incoming().customerId == existing().customerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(complaintId) && isOwnerRole();
+    }
+
+    // 13. Notifications
+    match /notifications/{notificationId} {
+      allow get: if isValidId(notificationId) && isSignedIn() && (
+        isStaff() || existing().targetUserId == request.auth.uid
+      );
+      allow list: if isSignedIn() && (
+        isStaff() || resource.data.targetUserId == request.auth.uid
+      );
+      allow create: if isValidId(notificationId)
+        && isVerifiedUser()
+        && isValidNotification(incoming())
+        && incoming().id == notificationId
+        && incoming().createdAt == request.time
+        && (isStaff() || incoming().createdByUid == request.auth.uid);
+      allow update: if isValidId(notificationId)
+        && isVerifiedUser()
+        && isValidNotification(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['isRead'])
+        && (isStaff() || existing().targetUserId == request.auth.uid);
+      allow delete: if isValidId(notificationId) && isOwnerRole();
+    }
+
+    // 14. Financial Reports
+    match /reports/{reportId} {
+      allow get: if isValidId(reportId) && (isOwnerRole() || isAccountantRole());
+      allow list: if isOwnerRole() || isAccountantRole();
+      allow create: if isValidId(reportId)
+        && (isOwnerRole() || isAccountantRole())
+        && isValidReport(incoming())
+        && incoming().id == reportId
+        && incoming().createdAt == request.time
+        && (isOwnerRole() || incoming().generatedByUid == request.auth.uid);
+      allow update: if false;
+      allow delete: if isValidId(reportId) && isOwnerRole();
+    }
+  }
+}
