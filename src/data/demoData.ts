@@ -21,6 +21,12 @@ export const IMG_BUREK = '/src/assets/images/dish_burek_spiral_1797460240681.jpg
 export const IMG_CORBA = '/src/assets/images/dish_begova_corba_1797460241897.jpg';
 export const IMG_GRILL = '/src/assets/images/dish_bosnian_grill_platter_1797460240046.jpg';
 export const IMG_DESSERT = '/src/assets/images/dish_tufahija_baklava_1797460240125.jpg';
+export const IMG_TARHANA = '/src/assets/images/dish_tarhana_soup_1797465347475.jpg';
+export const IMG_MEZE = '/src/assets/images/dish_bosnian_meze_1797465347786.jpg';
+export const IMG_ZELJANICA = '/src/assets/images/dish_zeljanica_pita_1797465348258.jpg';
+export const IMG_HADZIJSKI = '/src/assets/images/dish_hadzijski_pot_1797465348058.jpg';
+export const IMG_COFFEE = '/src/assets/images/dish_bosnian_coffee_1797465349501.jpg';
+export const IMG_LEMONADE = '/src/assets/images/dish_mint_lemonade_1797465348938.jpg';
 
 export const DEMO_USERS: Record<UserRole, UserProfile> = {
   customer: {
@@ -149,7 +155,7 @@ export const DEMO_MENU_ITEMS: MenuItem[] = [
     discountPercent: 0,
     isStudentMenu: false,
     studentPriceBam: 6.4,
-    imageUrl: '',
+    imageUrl: IMG_TARHANA,
     allergens: ['gluten', 'dairy'],
     ingredients: [],
     prepMinutesEstimate: 8,
@@ -169,7 +175,7 @@ export const DEMO_MENU_ITEMS: MenuItem[] = [
     discountPercent: 0,
     isStudentMenu: false,
     studentPriceBam: 18.7,
-    imageUrl: '',
+    imageUrl: IMG_MEZE,
     allergens: ['dairy', 'gluten'],
     ingredients: [{ inventoryId: 'inv_kajmak', name: 'Kajmak', quantityNeeded: 0.12 }, { inventoryId: 'inv_somun', name: 'Somun', quantityNeeded: 1 }],
     prepMinutesEstimate: 8,
@@ -237,7 +243,7 @@ export const DEMO_MENU_ITEMS: MenuItem[] = [
     discountPercent: 0,
     isStudentMenu: false,
     studentPriceBam: 8.9,
-    imageUrl: '',
+    imageUrl: IMG_ZELJANICA,
     allergens: ['gluten', 'dairy', 'eggs'],
     ingredients: [
       { inventoryId: 'inv_phyllo', name: 'Phyllo', quantityNeeded: 0.25 },
@@ -261,7 +267,7 @@ export const DEMO_MENU_ITEMS: MenuItem[] = [
     discountPercent: 0,
     isStudentMenu: false,
     studentPriceBam: 7.65,
-    imageUrl: '',
+    imageUrl: IMG_BUREK,
     allergens: ['gluten'],
     ingredients: [
       { inventoryId: 'inv_phyllo', name: 'Phyllo', quantityNeeded: 0.22 },
@@ -381,7 +387,7 @@ export const DEMO_MENU_ITEMS: MenuItem[] = [
     discountPercent: 0,
     isStudentMenu: false,
     studentPriceBam: 16.15,
-    imageUrl: '',
+    imageUrl: IMG_HADZIJSKI,
     allergens: ['dairy'],
     ingredients: [{ inventoryId: 'inv_beef', name: 'Beef', quantityNeeded: 0.25 }],
     prepMinutesEstimate: 20,
@@ -472,7 +478,7 @@ export const DEMO_MENU_ITEMS: MenuItem[] = [
     discountPercent: 22,
     isStudentMenu: true,
     studentPriceBam: 8.5,
-    imageUrl: IMG_CORBA,
+    imageUrl: IMG_TARHANA,
     allergens: ['gluten', 'dairy'],
     ingredients: [{ inventoryId: 'inv_phyllo', name: 'Phyllo', quantityNeeded: 0.18 }],
     prepMinutesEstimate: 10,
@@ -537,7 +543,7 @@ export const DEMO_MENU_ITEMS: MenuItem[] = [
     discountPercent: 0,
     isStudentMenu: false,
     studentPriceBam: 4.7,
-    imageUrl: '',
+    imageUrl: IMG_DESSERT,
     allergens: ['gluten', 'dairy', 'eggs', 'nuts'],
     ingredients: [{ inventoryId: 'inv_walnut', name: 'Walnuts', quantityNeeded: 0.03 }],
     prepMinutesEstimate: 4,
@@ -559,7 +565,7 @@ export const DEMO_MENU_ITEMS: MenuItem[] = [
     discountPercent: 0,
     isStudentMenu: false,
     studentPriceBam: 3.8,
-    imageUrl: IMG_DESSERT,
+    imageUrl: IMG_COFFEE,
     allergens: [],
     ingredients: [{ inventoryId: 'inv_coffee', name: 'Bosnian Coffee', quantityNeeded: 0.02 }],
     prepMinutesEstimate: 6,
@@ -579,7 +585,7 @@ export const DEMO_MENU_ITEMS: MenuItem[] = [
     discountPercent: 0,
     isStudentMenu: false,
     studentPriceBam: 3.8,
-    imageUrl: '',
+    imageUrl: IMG_LEMONADE,
     allergens: [],
     ingredients: [],
     prepMinutesEstimate: 3,
@@ -599,7 +605,7 @@ export const DEMO_MENU_ITEMS: MenuItem[] = [
     discountPercent: 0,
     isStudentMenu: false,
     studentPriceBam: 3.4,
-    imageUrl: '',
+    imageUrl: IMG_LEMONADE,
     allergens: [],
     ingredients: [],
     prepMinutesEstimate: 2,

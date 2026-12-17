@@ -72,6 +72,8 @@ export const WaiterDashboard: React.FC<WaiterDashboardProps> = ({
 
   // History filter
   const [historySearch, setHistorySearch] = useState<string>('');
+  // Mobile POS view switcher
+  const [mobilePosPane, setMobilePosPane] = useState<'menu' | 'ticket'>('menu');
 
   const activeOrders = useMemo(
     () =>
@@ -245,7 +247,7 @@ export const WaiterDashboard: React.FC<WaiterDashboardProps> = ({
             </button>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 min-[420px]:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
             {tables.map((tbl) => {
               const tableOrder = activeOrders.find(
                 (o) => o.tableId === tbl.id || o.tableNumber === tbl.number
@@ -256,7 +258,7 @@ export const WaiterDashboard: React.FC<WaiterDashboardProps> = ({
               return (
                 <div
                   key={tbl.id}
-                  className={`rounded-2xl border p-4 flex flex-col justify-between gap-3 bg-white ${
+                  className={`rounded-2xl border p-4 flex flex-col justify-between gap-3 bg-white min-w-0 ${
                     isOccupied
                       ? 'border-amber-300'
                       : isReserved
@@ -265,20 +267,20 @@ export const WaiterDashboard: React.FC<WaiterDashboardProps> = ({
                   }`}
                 >
                   <div>
-                    <div className="flex items-center justify-between">
-                      <span className="font-display text-lg font-bold text-slate-900">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-display text-base sm:text-lg font-bold text-slate-900 truncate">
                         {tbl.label}
                       </span>
-                      <span className="font-mono text-xs text-slate-500 tabular-nums">
-                        {tbl.capacity} seats
+                      <span className="font-mono text-xs text-slate-500 tabular-nums shrink-0">
+                        {tbl.capacity}p
                       </span>
                     </div>
-                    <p className="text-xs text-slate-500 mt-0.5">{tbl.zone}</p>
+                    <p className="text-xs text-slate-500 mt-0.5 truncate">{tbl.zone}</p>
 
                     <div className="mt-3">
                       {tableOrder ? (
                         <div className="space-y-1">
-                          <div className="flex items-center justify-between">
+                          <div className="flex flex-wrap items-center justify-between gap-1">
                             <span className="font-mono text-xs font-bold text-slate-900">
                               {tableOrder.orderCode}
                             </span>
@@ -378,9 +380,36 @@ export const WaiterDashboard: React.FC<WaiterDashboardProps> = ({
 
       {/* TAB 2: TABLET-OPTIMIZED POS ORDER ENTRY */}
       {activeTab === 'pos' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div className={`space-y-4 ${posItems.length > 0 && mobilePosPane === 'menu' ? 'pb-16 lg:pb-0' : ''}`}>
+          {/* Mobile POS Menu / Ticket Toggle */}
+          <div className="lg:hidden grid grid-cols-2 gap-1.5 rounded-xl bg-slate-200/70 p-1">
+            <button
+              type="button"
+              onClick={() => setMobilePosPane('menu')}
+              className={`rounded-lg py-2.5 text-xs font-semibold min-h-[42px] cursor-pointer ${
+                mobilePosPane === 'menu'
+                  ? 'bg-white text-slate-900 shadow-xs'
+                  : 'text-slate-600'
+              }`}
+            >
+              {t(language, 'nav_menu')}
+            </button>
+            <button
+              type="button"
+              onClick={() => setMobilePosPane('ticket')}
+              className={`rounded-lg py-2.5 text-xs font-semibold min-h-[42px] cursor-pointer ${
+                mobilePosPane === 'ticket'
+                  ? 'bg-white text-slate-900 shadow-xs'
+                  : 'text-slate-600'
+              }`}
+            >
+              Ticket ({posItems.reduce((a, b) => a + b.quantity, 0)} · {formatBam(posTotal)})
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           {/* Left Menu Selector */}
-          <div className="lg:col-span-7 space-y-4">
+          <div className={`lg:col-span-7 space-y-4 min-w-0 ${mobilePosPane === 'ticket' ? 'hidden lg:block' : ''}`}>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-display text-xl font-bold text-slate-900">
                 {t(language, 'nav_pos')}
@@ -398,7 +427,7 @@ export const WaiterDashboard: React.FC<WaiterDashboardProps> = ({
               </button>
             </div>
 
-            <div className="flex gap-2 overflow-x-auto pb-1">
+            <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-3 px-3 sm:mx-0 sm:px-0 pb-1">
               <button
                 type="button"
                 onClick={() => setPosCategory('all')}
@@ -441,7 +470,7 @@ export const WaiterDashboard: React.FC<WaiterDashboardProps> = ({
                       key={dish.id}
                       type="button"
                       onClick={() => addDishToPos(dish.id)}
-                      className="text-left rounded-2xl border border-slate-200 bg-white p-4 hover:border-emerald-700 hover:bg-emerald-50/30 transition-colors min-h-[84px] flex flex-col justify-between cursor-pointer"
+                      className="text-left rounded-2xl border border-slate-200 bg-white p-3.5 sm:p-4 hover:border-emerald-700 hover:bg-emerald-50/30 transition-colors min-h-[78px] flex flex-col justify-between cursor-pointer"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <span className="font-semibold text-sm text-slate-900">
@@ -452,12 +481,12 @@ export const WaiterDashboard: React.FC<WaiterDashboardProps> = ({
                         </span>
                       </div>
                       <div className="mt-2 flex items-center justify-between text-xs text-slate-500">
-                        <span>
+                        <span className="truncate">
                           {dish.allergens.length > 0
                             ? `Allergens: ${dish.allergens.join(', ')}`
                             : 'No major allergens'}
                         </span>
-                        <Plus className="h-4 w-4 text-emerald-800" />
+                        <Plus className="h-4 w-4 text-emerald-800 shrink-0" />
                       </div>
                     </button>
                   );
@@ -468,7 +497,9 @@ export const WaiterDashboard: React.FC<WaiterDashboardProps> = ({
           {/* Right Ticket Builder */}
           <form
             onSubmit={handleDispatchToKitchen}
-            className="lg:col-span-5 rounded-2xl border border-slate-200 bg-white p-5 space-y-4 h-fit sticky top-20"
+            className={`lg:col-span-5 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 space-y-4 h-fit lg:sticky lg:top-20 ${
+              mobilePosPane === 'menu' ? 'hidden lg:block' : ''
+            }`}
           >
             <h3 className="font-display text-lg font-bold text-slate-900">
               Current Ticket
@@ -491,7 +522,7 @@ export const WaiterDashboard: React.FC<WaiterDashboardProps> = ({
               ))}
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {posOrderType === 'dine_in' && (
                 <div>
                   <label className="block text-xs font-medium text-slate-600 mb-1">
@@ -607,6 +638,25 @@ export const WaiterDashboard: React.FC<WaiterDashboardProps> = ({
               <span>{t(language, 'sendToKitchen')}</span>
             </button>
           </form>
+          </div>
+
+          {/* Mobile Sticky Ticket Shortcut Bar */}
+          {posItems.length > 0 && mobilePosPane === 'menu' && (
+            <div className="fixed bottom-[calc(4.35rem+env(safe-area-inset-bottom,0px))] inset-x-3 z-20 lg:hidden">
+              <button
+                type="button"
+                onClick={() => setMobilePosPane('ticket')}
+                className="w-full flex items-center justify-between rounded-2xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white shadow-xl min-h-[48px] cursor-pointer"
+              >
+                <span>
+                  Current Ticket ({posItems.reduce((a, b) => a + b.quantity, 0)})
+                </span>
+                <span className="font-mono font-bold text-emerald-300 tabular-nums">
+                  {formatBam(posTotal)} →
+                </span>
+              </button>
+            </div>
+          )}
         </div>
       )}
 
@@ -781,7 +831,36 @@ export const WaiterDashboard: React.FC<WaiterDashboardProps> = ({
             />
           </div>
 
-          <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+          {/* Mobile Order History Cards */}
+          <div className="md:hidden space-y-3">
+            {historyOrders.map((o) => (
+              <div
+                key={o.id}
+                className="rounded-2xl border border-slate-200 bg-white p-4 space-y-2"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono text-sm font-bold text-slate-900 tabular-nums">
+                    {o.orderCode}
+                  </span>
+                  <OrderStatusBadge status={o.status} lang={language} />
+                </div>
+                <p className="text-xs text-slate-600">
+                  {o.orderType === 'dine_in' ? `Table ${o.tableNumber}` : 'Takeaway'} ·{' '}
+                  {o.customerName}
+                </p>
+                <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-xs">
+                  <span className="text-slate-500">
+                    {getPaymentMethodLabel(o.paymentMethod, language)}
+                  </span>
+                  <span className="font-mono text-sm font-bold text-slate-900 tabular-nums">
+                    {formatBam(o.totalBam)}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="hidden md:block overflow-x-auto rounded-2xl border border-slate-200 bg-white">
             <table className="w-full text-left text-sm">
               <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600">
                 <tr>
@@ -821,8 +900,9 @@ export const WaiterDashboard: React.FC<WaiterDashboardProps> = ({
 
       {/* MODIFY ORDER MODAL */}
       {editingOrder && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 space-y-4 shadow-2xl">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/50 p-0 sm:p-4 backdrop-blur-xs">
+          <div className="w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 pb-safe space-y-4 shadow-2xl max-h-[90dvh] overflow-y-auto">
+            <div className="w-10 h-1 rounded-full bg-slate-200 mx-auto sm:hidden" />
             <div className="flex items-center justify-between">
               <h3 className="font-display text-lg font-bold text-slate-900">
                 Modify {editingOrder.orderCode}

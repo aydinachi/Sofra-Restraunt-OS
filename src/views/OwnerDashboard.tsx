@@ -28,9 +28,15 @@ import { useApp } from '../context/AppContext';
 import {
   IMG_BUREK,
   IMG_CEVAPI,
+  IMG_COFFEE,
   IMG_CORBA,
   IMG_DESSERT,
   IMG_GRILL,
+  IMG_HADZIJSKI,
+  IMG_LEMONADE,
+  IMG_MEZE,
+  IMG_TARHANA,
+  IMG_ZELJANICA,
 } from '../data/demoData';
 import {
   getCategoryName,
@@ -76,10 +82,16 @@ interface OwnerDashboardProps {
 const IMAGE_PRESETS = [
   { label: 'No photo (Typographic Card)', url: '' },
   { label: 'Ćevapi in Somun', url: IMG_CEVAPI },
-  { label: 'Spiral Burek', url: IMG_BUREK },
+  { label: 'Spiral Burek & Krompiruša', url: IMG_BUREK },
+  { label: 'Spinach Zeljanica', url: IMG_ZELJANICA },
   { label: 'Begova Čorba', url: IMG_CORBA },
+  { label: 'Tarhana Soup', url: IMG_TARHANA },
+  { label: 'Bosnian Meze Platter', url: IMG_MEZE },
   { label: 'Mixed Grill Platter', url: IMG_GRILL },
-  { label: 'Tufahija & Baklava', url: IMG_DESSERT },
+  { label: 'Hadžijski Ćevap Clay Pot', url: IMG_HADZIJSKI },
+  { label: 'Tufahija, Baklava & Hurmašica', url: IMG_DESSERT },
+  { label: 'Bosnian Copper-Pot Coffee', url: IMG_COFFEE },
+  { label: 'Mint Lemonade & Elderflower', url: IMG_LEMONADE },
 ];
 
 const PIE_COLORS = ['#0D6E52', '#1E293B', '#D97706', '#2563EB'];
@@ -356,18 +368,18 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                 {restaurant.name} · Live operational &amp; financial snapshot
               </p>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => onSelectTab('analytics')}
-                className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 min-h-[40px] text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
               >
                 Full Analytics
               </button>
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white hover:bg-slate-800 cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-2 min-h-[40px] text-xs font-semibold text-white hover:bg-slate-800 cursor-pointer"
               >
                 <Printer className="h-3.5 w-3.5" />
                 <span>{t(language, 'printReport')}</span>
@@ -376,36 +388,36 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
           </div>
 
           {/* 4-Column KPI Strip */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="rounded-2xl border border-slate-200 bg-white p-5">
-              <p className="text-xs font-medium text-slate-500">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+            <div className="rounded-2xl border border-slate-200 bg-white p-3.5 sm:p-5 min-w-0">
+              <p className="text-xs font-medium text-slate-500 truncate">
                 {t(language, 'todayRevenue')}
               </p>
-              <p className="mt-2 font-mono text-2xl font-bold text-slate-900 tabular-nums">
+              <p className="mt-1.5 sm:mt-2 font-mono text-lg sm:text-2xl font-bold text-slate-900 tabular-nums">
                 {formatBam(todayFin.totalRevenueBam)}
               </p>
-              <p className="mt-1 text-xs text-slate-500 tabular-nums">
+              <p className="mt-1 text-[11px] sm:text-xs text-slate-500 tabular-nums">
                 {todayFin.completedCount} settled tx
               </p>
             </div>
 
-            <div className="rounded-2xl border border-slate-200 bg-white p-5">
-              <p className="text-xs font-medium text-slate-500">
+            <div className="rounded-2xl border border-slate-200 bg-white p-3.5 sm:p-5 min-w-0">
+              <p className="text-xs font-medium text-slate-500 truncate">
                 {t(language, 'totalOrders')} (Today)
               </p>
-              <p className="mt-2 font-mono text-2xl font-bold text-slate-900 tabular-nums">
+              <p className="mt-1.5 sm:mt-2 font-mono text-lg sm:text-2xl font-bold text-slate-900 tabular-nums">
                 {todayOrders.length}
               </p>
-              <p className="mt-1 text-xs text-emerald-800 font-medium tabular-nums">
+              <p className="mt-1 text-[11px] sm:text-xs text-emerald-800 font-medium tabular-nums">
                 {activeOrders.length} currently active
               </p>
             </div>
 
-            <div className="rounded-2xl border border-slate-200 bg-white p-5">
-              <p className="text-xs font-medium text-slate-500">
+            <div className="rounded-2xl border border-slate-200 bg-white p-3.5 sm:p-5 min-w-0">
+              <p className="text-xs font-medium text-slate-500 truncate">
                 {t(language, 'avgOrderValue')}
               </p>
-              <p className="mt-2 font-mono text-2xl font-bold text-slate-900 tabular-nums">
+              <p className="mt-1.5 sm:mt-2 font-mono text-lg sm:text-2xl font-bold text-slate-900 tabular-nums">
                 {formatBam(
                   todayFin.completedCount > 0
                     ? todayFin.totalRevenueBam / todayFin.completedCount
@@ -414,40 +426,40 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                     : 0
                 )}
               </p>
-              <p className="mt-1 text-xs text-slate-500 tabular-nums">
+              <p className="mt-1 text-[11px] sm:text-xs text-slate-500 tabular-nums">
                 Avg serve time: {avgServeMin} min
               </p>
             </div>
 
-            <div className="rounded-2xl border border-slate-200 bg-white p-5">
-              <p className="text-xs font-medium text-slate-500">
+            <div className="rounded-2xl border border-slate-200 bg-white p-3.5 sm:p-5 min-w-0">
+              <p className="text-xs font-medium text-slate-500 truncate">
                 {t(language, 'lowStockAlerts')}
               </p>
               <p
-                className={`mt-2 font-mono text-2xl font-bold tabular-nums ${
+                className={`mt-1.5 sm:mt-2 font-mono text-lg sm:text-2xl font-bold tabular-nums ${
                   lowStockItems.length > 0 ? 'text-rose-700' : 'text-emerald-800'
                 }`}
               >
                 {lowStockItems.length}
               </p>
-              <p className="mt-1 text-xs text-slate-500">
+              <p className="mt-1 text-[11px] sm:text-xs text-slate-500">
                 {reservations.filter((r) => r.status === 'confirmed').length} confirmed bookings
               </p>
             </div>
           </div>
 
           {/* Revenue Chart + Top Meals */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <div className="lg:col-span-8 rounded-2xl border border-slate-200 bg-white p-5">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6">
+            <div className="lg:col-span-8 min-w-0 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
               <h2 className="font-display text-base font-bold text-slate-900 mb-4">
                 Revenue Over Time (BAM)
               </h2>
-              <div className="h-64 w-full">
+              <div className="h-60 sm:h-64 w-full min-w-0">
                 <ResponsiveContainer width="100%" height="100%">
                   <AreaChart data={revenueSeries}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
                     <XAxis dataKey="date" tick={{ fontSize: 11 }} />
-                    <YAxis tick={{ fontSize: 11 }} />
+                    <YAxis tick={{ fontSize: 11 }} width={42} />
                     <Tooltip />
                     <Area
                       type="monotone"
@@ -462,7 +474,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
               </div>
             </div>
 
-            <div className="lg:col-span-4 rounded-2xl border border-slate-200 bg-white p-5 space-y-3">
+            <div className="lg:col-span-4 min-w-0 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 space-y-3">
               <h2 className="font-display text-base font-bold text-slate-900">
                 Most Popular Meals
               </h2>
@@ -572,18 +584,18 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
             <h2 className="font-display text-xl font-bold text-slate-900">
               All Orders ({searchedOrders.length})
             </h2>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
               <input
                 type="text"
                 value={orderSearch}
                 onChange={(e) => setOrderSearch(e.target.value)}
                 placeholder="Search ORD-ID or guest..."
-                className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm min-h-[42px]"
+                className="w-full sm:w-56 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm min-h-[44px]"
               />
               <select
                 value={orderStatusFilter}
                 onChange={(e) => setOrderStatusFilter(e.target.value)}
-                className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm min-h-[42px]"
+                className="w-full sm:w-auto rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm min-h-[44px]"
               >
                 <option value="all">All Statuses</option>
                 {['new', 'accepted', 'preparing', 'ready', 'served', 'completed', 'cancelled'].map(
@@ -597,7 +609,55 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
             </div>
           </div>
 
-          <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+          {/* Mobile Order Cards */}
+          <div className="md:hidden space-y-2.5">
+            {searchedOrders.map((o) => (
+              <div
+                key={o.id}
+                className="rounded-2xl border border-slate-200 bg-white p-3.5 space-y-2"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="font-mono text-xs font-bold text-slate-900 tabular-nums">
+                        {o.orderCode}
+                      </span>
+                      <OrderStatusBadge status={o.status} lang={language} />
+                      <PaymentStatusBadge status={o.paymentStatus} lang={language} />
+                    </div>
+                    <p className="mt-1 text-xs font-semibold text-slate-800 truncate">
+                      {o.customerName} ·{' '}
+                      <span className="font-normal text-slate-500">
+                        {o.orderType === 'dine_in' ? `Table ${o.tableNumber}` : 'Takeaway'}
+                      </span>
+                    </p>
+                  </div>
+                  <span className="font-mono text-sm font-bold text-slate-900 tabular-nums shrink-0">
+                    {formatBam(o.totalBam)}
+                  </span>
+                </div>
+                <p className="text-xs text-slate-600 line-clamp-2">
+                  {o.items.map((i) => `${i.quantity}× ${i.nameEn}`).join(', ')}
+                </p>
+                {!['completed', 'cancelled'].includes(o.status) && (
+                  <div className="flex justify-end pt-1">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updateOrderStatus(o.id, 'cancelled', undefined, 'Cancelled by manager')
+                      }
+                      className="rounded-xl border border-rose-200 px-3 min-h-[38px] text-xs font-semibold text-rose-700 hover:bg-rose-50 cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+
+          {/* Desktop Orders Table */}
+          <div className="hidden md:block overflow-x-auto rounded-2xl border border-slate-200 bg-white">
             <table className="w-full text-left text-sm">
               <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600">
                 <tr>
@@ -660,7 +720,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
             <h2 className="font-display text-xl font-bold text-slate-900">
               Menu &amp; Student Discount Manager ({menuItems.length})
             </h2>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
               <button
                 type="button"
                 onClick={() => {
@@ -674,7 +734,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                     isActive: true,
                   });
                 }}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 min-h-[42px] text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
               >
                 <Plus className="h-4 w-4" />
                 <span>Add Category</span>
@@ -682,7 +742,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
               <button
                 type="button"
                 onClick={openNewDishModal}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-800 px-4 py-2.5 text-xs font-semibold text-white hover:bg-emerald-900 cursor-pointer"
+                className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-800 px-4 min-h-[42px] text-xs font-semibold text-white hover:bg-emerald-900 cursor-pointer"
               >
                 <Plus className="h-4 w-4" />
                 <span>Add Dish</span>
@@ -725,7 +785,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                           setIsNewCat(false);
                           setEditingCat({ ...cat });
                         }}
-                        className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100 cursor-pointer"
+                        className="rounded-lg border border-slate-200 bg-white px-2.5 min-h-[34px] text-xs font-medium text-slate-700 hover:bg-slate-100 cursor-pointer"
                       >
                         Edit
                       </button>
@@ -735,7 +795,85 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
             </div>
           </div>
 
-          <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+          {/* Mobile Menu Cards */}
+          <div className="md:hidden space-y-2.5">
+            {menuItems.map((m) => {
+              const cat = categories.find((c) => c.id === m.categoryId);
+              return (
+                <div
+                  key={m.id}
+                  className="rounded-2xl border border-slate-200 bg-white p-3.5 space-y-2.5"
+                >
+                  <div className="flex items-start gap-3">
+                    {m.imageUrl ? (
+                      <img
+                        src={m.imageUrl}
+                        alt={getDishName(m, language)}
+                        referrerPolicy="no-referrer"
+                        className="h-14 w-14 rounded-xl object-cover bg-slate-100 shrink-0"
+                      />
+                    ) : (
+                      <div className="h-14 w-14 rounded-xl bg-slate-100 flex items-center justify-center font-display text-sm font-bold text-slate-500 shrink-0">
+                        {m.nameBs.slice(0, 2).toUpperCase()}
+                      </div>
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="text-sm font-bold text-slate-900 leading-tight truncate">
+                          {m.nameBs}
+                        </p>
+                        {m.isAvailable ? (
+                          <span className="shrink-0 text-[11px] font-semibold text-emerald-800">
+                            Available
+                          </span>
+                        ) : (
+                          <span className="shrink-0 text-[11px] font-semibold text-rose-700">
+                            Paused
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs text-slate-500 truncate">{m.nameEn}</p>
+                      <p className="text-[11px] text-slate-500 mt-0.5 truncate">
+                        {cat ? getCategoryName(cat, language) : m.categoryId}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 pt-1 border-t border-slate-100">
+                    <div className="flex items-baseline gap-2.5 font-mono text-xs tabular-nums">
+                      <span className="font-bold text-slate-900">{formatBam(m.priceBam)}</span>
+                      <span className="font-semibold text-emerald-800">
+                        Student {formatBam(m.studentPriceBam)}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsNewDish(false);
+                          setEditingDish({ ...m });
+                        }}
+                        className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-3 min-h-[38px] text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+                      >
+                        <Edit3 className="h-3.5 w-3.5" />
+                        <span>Edit</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => deleteMenuItem(m.id)}
+                        aria-label={`Delete ${m.nameEn}`}
+                        className="inline-flex items-center justify-center rounded-xl border border-rose-200 w-[38px] min-h-[38px] text-xs font-medium text-rose-700 hover:bg-rose-50 cursor-pointer"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Desktop Menu Table */}
+          <div className="hidden md:block overflow-x-auto rounded-2xl border border-slate-200 bg-white">
             <table className="w-full text-left text-sm">
               <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600">
                 <tr>
@@ -753,8 +891,20 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                   return (
                     <tr key={m.id} className="hover:bg-slate-50/70">
                       <td className="px-4 py-3">
-                        <p className="text-xs font-bold text-slate-900">{m.nameBs}</p>
-                        <p className="text-xs text-slate-500">{m.nameEn}</p>
+                        <div className="flex items-center gap-3">
+                          {m.imageUrl && (
+                            <img
+                              src={m.imageUrl}
+                              alt={getDishName(m, language)}
+                              referrerPolicy="no-referrer"
+                              className="h-9 w-9 rounded-lg object-cover bg-slate-100 shrink-0"
+                            />
+                          )}
+                          <div>
+                            <p className="text-xs font-bold text-slate-900">{m.nameBs}</p>
+                            <p className="text-xs text-slate-500">{m.nameEn}</p>
+                          </div>
+                        </div>
                       </td>
                       <td className="px-4 py-3 text-xs text-slate-600">
                         {cat ? getCategoryName(cat, language) : m.categoryId}
@@ -805,14 +955,14 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
       {/* 4. INVENTORY MANAGEMENT */}
       {activeTab === 'stock' && (
         <div className="space-y-6">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="font-display text-xl font-bold text-slate-900">
               Inventory &amp; Stock Ledger
             </h2>
             <button
               type="button"
               onClick={openNewInvModal}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-800 px-4 py-2.5 text-xs font-semibold text-white cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-800 px-4 min-h-[42px] text-xs font-semibold text-white cursor-pointer"
             >
               <Plus className="h-4 w-4" />
               <span>Add Ingredient</span>
@@ -823,7 +973,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
             {/* Record Movement Form */}
             <form
               onSubmit={handleRecordMovement}
-              className="lg:col-span-4 rounded-2xl border border-slate-200 bg-white p-5 space-y-4 h-fit"
+              className="lg:col-span-4 min-w-0 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 space-y-4 h-fit"
             >
               <h3 className="font-display text-base font-bold text-slate-900">
                 Record Stock Movement
@@ -835,7 +985,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                 <select
                   value={activeMovInvId}
                   onChange={(e) => setMovInvId(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm min-h-[42px]"
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm min-h-[44px]"
                 >
                   {inventory.map((iv) => (
                     <option key={iv.id} value={iv.id}>
@@ -852,7 +1002,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                   <select
                     value={movType}
                     onChange={(e) => setMovType(e.target.value as InventoryMovementType)}
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm min-h-[42px]"
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm min-h-[44px]"
                   >
                     <option value="incoming">Incoming (+)</option>
                     <option value="consumed">Consumed (-)</option>
@@ -869,7 +1019,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                     required
                     value={movQty}
                     onChange={(e) => setMovQty(Number(e.target.value))}
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-mono tabular-nums min-h-[42px]"
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-mono tabular-nums min-h-[44px]"
                   />
                 </div>
               </div>
@@ -882,20 +1032,61 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                   required
                   value={movReason}
                   onChange={(e) => setMovReason(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm min-h-[42px]"
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm min-h-[44px]"
                 />
               </div>
               <button
                 type="submit"
-                className="w-full rounded-xl bg-slate-900 py-3 text-xs font-semibold text-white hover:bg-slate-800 cursor-pointer"
+                className="w-full rounded-xl bg-slate-900 min-h-[44px] text-xs font-semibold text-white hover:bg-slate-800 cursor-pointer"
               >
                 Apply Movement
               </button>
             </form>
 
-            {/* Stock Table */}
-            <div className="lg:col-span-8 rounded-2xl border border-slate-200 bg-white overflow-hidden">
-              <div className="overflow-x-auto">
+            {/* Stock Cards (Mobile) & Table (Desktop) */}
+            <div className="lg:col-span-8 min-w-0 rounded-2xl border border-slate-200 bg-white overflow-hidden">
+              <div className="md:hidden divide-y divide-slate-100">
+                {inventory.map((iv) => {
+                  const low = iv.currentStock <= iv.minThreshold;
+                  return (
+                    <div key={iv.id} className="p-3.5 flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm font-semibold text-slate-900 truncate">
+                            {iv.nameEn}
+                          </span>
+                          {low ? (
+                            <span className="rounded-md border border-rose-200 bg-rose-50 px-1.5 py-0.5 text-[11px] font-semibold text-rose-800 shrink-0">
+                              Low
+                            </span>
+                          ) : (
+                            <span className="text-[11px] font-semibold text-emerald-800 shrink-0">
+                              OK
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs text-slate-500 truncate">{iv.supplier}</p>
+                        <p className="text-xs font-mono text-slate-700 mt-0.5 tabular-nums">
+                          {iv.currentStock} {iv.unit}{' '}
+                          <span className="text-slate-400">(Min {iv.minThreshold} {iv.unit})</span>
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsNewInv(false);
+                          setEditingInv({ ...iv });
+                        }}
+                        className="rounded-xl border border-slate-200 px-3 min-h-[38px] text-xs font-semibold text-slate-700 hover:bg-slate-50 shrink-0 cursor-pointer"
+                      >
+                        Edit
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="hidden md:block overflow-x-auto">
                 <table className="w-full text-left text-sm">
                   <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600">
                     <tr>
@@ -954,12 +1145,34 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
 
           {/* Movement History */}
           <div className="rounded-2xl border border-slate-200 bg-white overflow-hidden">
-            <div className="border-b border-slate-200 px-5 py-3.5">
+            <div className="border-b border-slate-200 px-4 sm:px-5 py-3.5">
               <h3 className="font-display text-base font-bold text-slate-900">
                 Inventory Movement History
               </h3>
             </div>
-            <div className="overflow-x-auto">
+            <div className="md:hidden divide-y divide-slate-100">
+              {inventoryMovements.slice(0, 15).map((m) => (
+                <div key={m.id} className="p-3.5 flex items-start justify-between gap-3 text-xs">
+                  <div className="min-w-0">
+                    <p className="font-semibold text-slate-900 truncate">{m.itemName}</p>
+                    <p className="text-slate-600 truncate mt-0.5">
+                      <span className="capitalize font-medium">{m.type}</span> · {m.reason}
+                    </p>
+                    <p className="font-mono text-[11px] text-slate-400 mt-0.5 tabular-nums">
+                      {new Date(m.occurredAtMs).toLocaleString()}
+                    </p>
+                  </div>
+                  <span
+                    className={`font-mono font-bold tabular-nums shrink-0 ${
+                      m.quantityDelta >= 0 ? 'text-emerald-800' : 'text-rose-700'
+                    }`}
+                  >
+                    {m.quantityDelta >= 0 ? `+${m.quantityDelta}` : m.quantityDelta}
+                  </span>
+                </div>
+              ))}
+            </div>
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead className="border-b border-slate-200 bg-slate-50 font-semibold text-slate-600">
                   <tr>
@@ -1000,7 +1213,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <form
             onSubmit={handleCreateOwnerReservation}
-            className="lg:col-span-4 rounded-2xl border border-slate-200 bg-white p-5 space-y-3 h-fit"
+            className="lg:col-span-4 min-w-0 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 space-y-3 h-fit"
           >
             <h3 className="font-display text-base font-bold text-slate-900">
               Create Reservation
@@ -1011,7 +1224,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
               value={resGuest}
               onChange={(e) => setResGuest(e.target.value)}
               placeholder="Guest full name"
-              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm min-h-[42px]"
+              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm min-h-[44px]"
             />
             <input
               type="text"
@@ -1019,34 +1232,34 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
               value={resPhone}
               onChange={(e) => setResPhone(e.target.value)}
               placeholder="Phone number"
-              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm min-h-[42px]"
+              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm min-h-[44px]"
             />
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
               <input
                 type="number"
                 min={1}
                 max={20}
                 value={resParty}
                 onChange={(e) => setResParty(Number(e.target.value))}
-                className="rounded-xl border border-slate-200 px-2.5 py-2 text-sm font-mono min-h-[42px]"
-              />
-              <input
-                type="date"
-                value={resDate}
-                onChange={(e) => setResDate(e.target.value)}
-                className="rounded-xl border border-slate-200 px-2 py-2 text-xs min-h-[42px]"
+                className="w-full min-w-0 rounded-xl border border-slate-200 px-2.5 py-2 text-sm font-mono min-h-[44px]"
               />
               <input
                 type="time"
                 value={resTime}
                 onChange={(e) => setResTime(e.target.value)}
-                className="rounded-xl border border-slate-200 px-2 py-2 text-xs min-h-[42px]"
+                className="w-full min-w-0 rounded-xl border border-slate-200 px-2 py-2 text-xs min-h-[44px]"
+              />
+              <input
+                type="date"
+                value={resDate}
+                onChange={(e) => setResDate(e.target.value)}
+                className="col-span-2 sm:col-span-1 w-full min-w-0 rounded-xl border border-slate-200 px-2 py-2 text-xs min-h-[44px]"
               />
             </div>
             <select
               value={activeResTableId}
               onChange={(e) => setResTableId(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm min-h-[42px]"
+              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm min-h-[44px]"
             >
               {tables.map((t) => (
                 <option key={t.id} value={t.id}>
@@ -1056,27 +1269,27 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
             </select>
             <button
               type="submit"
-              className="w-full rounded-xl bg-emerald-800 py-3 text-xs font-semibold text-white cursor-pointer"
+              className="w-full rounded-xl bg-emerald-800 min-h-[44px] text-xs font-semibold text-white cursor-pointer"
             >
               Add Confirmed Reservation
             </button>
           </form>
 
-          <div className="lg:col-span-8 space-y-4">
+          <div className="lg:col-span-8 min-w-0 space-y-4">
             <div className="rounded-2xl border border-slate-200 bg-white divide-y divide-slate-100">
               {reservations.map((r) => (
                 <div
                   key={r.id}
                   className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                 >
-                  <div>
-                    <div className="flex items-center gap-2">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
                       <span className="font-semibold text-sm text-slate-900">
                         {r.customerName}
                       </span>
                       <ReservationStatusBadge status={r.status} lang={language} />
                     </div>
-                    <p className="text-xs text-slate-500 font-mono mt-0.5 tabular-nums">
+                    <p className="text-xs text-slate-500 font-mono mt-0.5 tabular-nums break-words">
                       {r.date} {r.timeSlot} · {r.partySize} guests · Table {r.tableNumber} ·{' '}
                       {r.customerPhone}
                     </p>
@@ -1086,7 +1299,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                     onChange={(e) =>
                       updateReservationStatus(r.id, e.target.value as ReservationStatus)
                     }
-                    className="rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-medium"
+                    className="w-full sm:w-auto rounded-xl border border-slate-200 px-3 min-h-[42px] text-xs font-medium shrink-0"
                   >
                     {['pending', 'confirmed', 'seated', 'completed', 'cancelled'].map((s) => (
                       <option key={s} value={s}>
@@ -1253,42 +1466,44 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
               </h2>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              {(
-                [
-                  { id: 'today', label: t(language, 'periodToday') },
-                  { id: '7d', label: t(language, 'period7d') },
-                  { id: '30d', label: t(language, 'period30d') },
-                  { id: 'month', label: t(language, 'periodMonth') },
-                  { id: 'custom', label: t(language, 'periodCustom') },
-                ] as { id: DatePeriod; label: string }[]
-              ).map((p) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  onClick={() => setPeriod(p.id)}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold cursor-pointer ${
-                    period === p.id
-                      ? 'bg-slate-900 text-white'
-                      : 'border border-slate-200 bg-white text-slate-700'
-                  }`}
-                >
-                  {p.label}
-                </button>
-              ))}
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full lg:w-auto">
+              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                {(
+                  [
+                    { id: 'today', label: t(language, 'periodToday') },
+                    { id: '7d', label: t(language, 'period7d') },
+                    { id: '30d', label: t(language, 'period30d') },
+                    { id: 'month', label: t(language, 'periodMonth') },
+                    { id: 'custom', label: t(language, 'periodCustom') },
+                  ] as { id: DatePeriod; label: string }[]
+                ).map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => setPeriod(p.id)}
+                    className={`shrink-0 rounded-lg px-3 min-h-[38px] text-xs font-semibold cursor-pointer ${
+                      period === p.id
+                        ? 'bg-slate-900 text-white'
+                        : 'border border-slate-200 bg-white text-slate-700'
+                    }`}
+                  >
+                    {p.label}
+                  </button>
+                ))}
+              </div>
               {period === 'custom' && (
-                <div className="flex items-center gap-1.5">
+                <div className="grid grid-cols-2 gap-2 w-full sm:w-auto">
                   <input
                     type="date"
                     value={customStart}
                     onChange={(e) => setCustomStart(e.target.value)}
-                    className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs"
+                    className="w-full min-w-0 rounded-lg border border-slate-200 bg-white px-2 min-h-[38px] text-xs"
                   />
                   <input
                     type="date"
                     value={customEnd}
                     onChange={(e) => setCustomEnd(e.target.value)}
-                    className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs"
+                    className="w-full min-w-0 rounded-lg border border-slate-200 bg-white px-2 min-h-[38px] text-xs"
                   />
                 </div>
               )}
@@ -1296,48 +1511,48 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
           </div>
 
           {/* Summary KPI Row */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="rounded-2xl border border-slate-200 bg-white p-4">
-              <p className="text-xs text-slate-500">Period Revenue</p>
-              <p className="mt-1 font-mono text-xl font-bold text-slate-900 tabular-nums">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+            <div className="rounded-2xl border border-slate-200 bg-white p-3.5 sm:p-4 min-w-0">
+              <p className="text-xs text-slate-500 truncate">Period Revenue</p>
+              <p className="mt-1 font-mono text-lg sm:text-xl font-bold text-slate-900 tabular-nums">
                 {formatBam(periodFin.totalRevenueBam)}
               </p>
             </div>
-            <div className="rounded-2xl border border-slate-200 bg-white p-4">
-              <p className="text-xs text-slate-500">Avg Order-to-Serve Time</p>
-              <p className="mt-1 font-mono text-xl font-bold text-emerald-800 tabular-nums">
+            <div className="rounded-2xl border border-slate-200 bg-white p-3.5 sm:p-4 min-w-0">
+              <p className="text-xs text-slate-500 truncate">Avg Serve Time</p>
+              <p className="mt-1 font-mono text-lg sm:text-xl font-bold text-emerald-800 tabular-nums">
                 {avgServeMin} min
               </p>
             </div>
-            <div className="rounded-2xl border border-slate-200 bg-white p-4">
-              <p className="text-xs text-slate-500">Online Card Share</p>
-              <p className="mt-1 font-mono text-xl font-bold text-slate-900 tabular-nums">
+            <div className="rounded-2xl border border-slate-200 bg-white p-3.5 sm:p-4 min-w-0">
+              <p className="text-xs text-slate-500 truncate">Online Card Share</p>
+              <p className="mt-1 font-mono text-lg sm:text-xl font-bold text-slate-900 tabular-nums">
                 {periodFin.totalRevenueBam > 0
                   ? Math.round((periodFin.cardRevenueBam / periodFin.totalRevenueBam) * 100)
                   : 0}
                 %
               </p>
             </div>
-            <div className="rounded-2xl border border-slate-200 bg-white p-4">
-              <p className="text-xs text-slate-500">Orders in Period</p>
-              <p className="mt-1 font-mono text-xl font-bold text-slate-900 tabular-nums">
+            <div className="rounded-2xl border border-slate-200 bg-white p-3.5 sm:p-4 min-w-0">
+              <p className="text-xs text-slate-500 truncate">Orders in Period</p>
+              <p className="mt-1 font-mono text-lg sm:text-xl font-bold text-slate-900 tabular-nums">
                 {filteredOrders.length}
               </p>
             </div>
           </div>
 
           {/* 4 Charts Grid */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div className="rounded-2xl border border-slate-200 bg-white p-5">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
+            <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
               <h3 className="font-display text-sm font-bold text-slate-900 mb-3">
                 Revenue &amp; Payment Split Over Time
               </h3>
-              <div className="h-64">
+              <div className="h-56 sm:h-64 min-w-0">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={revenueSeries}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
                     <XAxis dataKey="date" tick={{ fontSize: 11 }} />
-                    <YAxis tick={{ fontSize: 11 }} />
+                    <YAxis tick={{ fontSize: 11 }} width={40} />
                     <Tooltip />
                     <Bar dataKey="card" name="Online Card" fill="#0D6E52" radius={[4, 4, 0, 0]} />
                     <Bar dataKey="cash" name="Cash" fill="#1E293B" radius={[4, 4, 0, 0]} />
@@ -1346,16 +1561,16 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
               </div>
             </div>
 
-            <div className="rounded-2xl border border-slate-200 bg-white p-5">
+            <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
               <h3 className="font-display text-sm font-bold text-slate-900 mb-3">
                 Best-Selling Dishes (Units Sold)
               </h3>
-              <div className="h-64">
+              <div className="h-56 sm:h-64 min-w-0">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={bestSellers} layout="vertical">
                     <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
                     <XAxis type="number" tick={{ fontSize: 11 }} />
-                    <YAxis type="category" dataKey="name" width={140} tick={{ fontSize: 10 }} />
+                    <YAxis type="category" dataKey="name" width={105} tick={{ fontSize: 10 }} />
                     <Tooltip />
                     <Bar dataKey="quantity" fill="#0D6E52" radius={[0, 4, 4, 0]} />
                   </BarChart>
@@ -1363,41 +1578,45 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
               </div>
             </div>
 
-            <div className="rounded-2xl border border-slate-200 bg-white p-5">
+            <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
               <h3 className="font-display text-sm font-bold text-slate-900 mb-3">
                 Peak Business Hours &amp; Payment Methods
               </h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 h-60">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={peakHours}>
-                    <XAxis dataKey="hour" tick={{ fontSize: 9 }} />
-                    <YAxis tick={{ fontSize: 10 }} />
-                    <Tooltip />
-                    <Bar dataKey="orders" fill="#D97706" radius={[3, 3, 0, 0]} />
-                  </BarChart>
-                </ResponsiveContainer>
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={paymentSplitData}
-                      dataKey="value"
-                      nameKey="name"
-                      cx="50%"
-                      cy="50%"
-                      outerRadius={70}
-                      label
-                    >
-                      {paymentSplitData.map((_, idx) => (
-                        <Cell key={idx} fill={PIE_COLORS[idx % PIE_COLORS.length]} />
-                      ))}
-                    </Pie>
-                    <Tooltip />
-                  </PieChart>
-                </ResponsiveContainer>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="h-52 sm:h-60 min-w-0">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={peakHours}>
+                      <XAxis dataKey="hour" tick={{ fontSize: 9 }} />
+                      <YAxis tick={{ fontSize: 10 }} width={28} />
+                      <Tooltip />
+                      <Bar dataKey="orders" fill="#D97706" radius={[3, 3, 0, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+                <div className="h-52 sm:h-60 min-w-0">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Pie
+                        data={paymentSplitData}
+                        dataKey="value"
+                        nameKey="name"
+                        cx="50%"
+                        cy="50%"
+                        outerRadius={66}
+                        label
+                      >
+                        {paymentSplitData.map((_, idx) => (
+                          <Cell key={idx} fill={PIE_COLORS[idx % PIE_COLORS.length]} />
+                        ))}
+                      </Pie>
+                      <Tooltip />
+                    </PieChart>
+                  </ResponsiveContainer>
+                </div>
               </div>
             </div>
 
-            <div className="rounded-2xl border border-slate-200 bg-white p-5">
+            <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
               <h3 className="font-display text-sm font-bold text-slate-900 mb-3">
                 Category Revenue &amp; Inventory Consumption
               </h3>
@@ -1431,7 +1650,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
       {/* 8. TEAM & RESTAURANT SETTINGS */}
       {activeTab === 'team' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div className="lg:col-span-5 rounded-2xl border border-slate-200 bg-white p-5 space-y-4">
+          <div className="lg:col-span-5 min-w-0 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 space-y-4">
             <h3 className="font-display text-lg font-bold text-slate-900">
               Restaurant &amp; Payment Configuration
             </h3>
@@ -1444,7 +1663,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                   type="text"
                   value={restaurant.name}
                   onChange={(e) => updateRestaurantSettings({ name: e.target.value })}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm min-h-[42px]"
                 />
               </div>
               <div className="grid grid-cols-2 gap-3">
@@ -1462,7 +1681,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                         studentDiscountPercent: Number(e.target.value),
                       })
                     }
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-mono"
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-mono min-h-[42px]"
                   />
                 </div>
                 <div>
@@ -1479,30 +1698,75 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                         taxRatePercent: Number(e.target.value),
                       })
                     }
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-mono"
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-mono min-h-[42px]"
                   />
                 </div>
               </div>
               <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600">
                 <p className="font-semibold text-slate-900">Stripe Online Payment Readiness</p>
-                <p className="mt-1">
+                <p className="mt-1 break-words">
                   Mode: <strong className="uppercase">{restaurant.paymentProviderMode}</strong>.
                   To enable live card processing, configure{' '}
-                  <code className="font-mono">VITE_STRIPE_PUBLISHABLE_KEY</code> and a backend{' '}
-                  <code className="font-mono">/api/create-checkout-session</code> endpoint.
+                  <code className="font-mono break-all">VITE_STRIPE_PUBLISHABLE_KEY</code> and a backend{' '}
+                  <code className="font-mono break-all">/api/create-checkout-session</code> endpoint.
                 </p>
               </div>
             </div>
           </div>
 
-          <div className="lg:col-span-7 rounded-2xl border border-slate-200 bg-white overflow-hidden">
-            <div className="border-b border-slate-200 px-5 py-4 flex items-center gap-2">
+          <div className="lg:col-span-7 min-w-0 rounded-2xl border border-slate-200 bg-white overflow-hidden">
+            <div className="border-b border-slate-200 px-4 sm:px-5 py-4 flex items-center gap-2">
               <Users className="h-4 w-4 text-emerald-800" />
               <h3 className="font-display text-base font-bold text-slate-900">
                 Staff &amp; User Role Assignments
               </h3>
             </div>
-            <div className="overflow-x-auto">
+            {/* Mobile Staff Cards */}
+            <div className="md:hidden divide-y divide-slate-100">
+              {users.map((u) => (
+                <div key={u.uid} className="p-3.5 space-y-2.5 text-xs">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-slate-900 truncate">
+                        {u.displayName}
+                      </p>
+                      <p className="text-slate-500 truncate">{u.email}</p>
+                    </div>
+                    <label className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 min-h-[34px] font-medium text-slate-700 shrink-0 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={u.isStudentVerified}
+                        onChange={(e) =>
+                          updateUserRole(u.uid, u.role, e.target.checked)
+                        }
+                      />
+                      <span>Student</span>
+                    </label>
+                  </div>
+                  <select
+                    value={u.role}
+                    onChange={(e) =>
+                      updateUserRole(
+                        u.uid,
+                        e.target.value as UserRole,
+                        u.isStudentVerified
+                      )
+                    }
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 min-h-[42px] text-xs font-medium"
+                  >
+                    {(['customer', 'waiter', 'chef', 'owner', 'accountant'] as UserRole[]).map(
+                      (r) => (
+                        <option key={r} value={r}>
+                          {getRoleLabel(r, language)}
+                        </option>
+                      )
+                    )}
+                  </select>
+                </div>
+              ))}
+            </div>
+            {/* Desktop Staff Table */}
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead className="border-b border-slate-200 bg-slate-50 font-semibold text-slate-600">
                   <tr>
@@ -1560,10 +1824,10 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
 
       {/* MENU ITEM EDIT / CREATE MODAL */}
       {editingDish && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-xs">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/50 p-0 sm:p-4 backdrop-blur-xs">
           <form
             onSubmit={handleSaveDish}
-            className="w-full max-w-2xl rounded-2xl border border-slate-200 bg-white p-6 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto"
+            className="w-full max-w-2xl rounded-t-3xl sm:rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 pb-safe space-y-4 shadow-2xl max-h-[90dvh] overflow-y-auto"
           >
             <div className="flex items-center justify-between">
               <h3 className="font-display text-lg font-bold text-slate-900">
@@ -1850,10 +2114,10 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
 
       {/* INVENTORY ITEM MODAL */}
       {editingInv && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-xs">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/50 p-0 sm:p-4 backdrop-blur-xs">
           <form
             onSubmit={handleSaveInv}
-            className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 space-y-4 shadow-2xl"
+            className="w-full max-w-md rounded-t-3xl sm:rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 pb-safe space-y-4 shadow-2xl max-h-[90dvh] overflow-y-auto"
           >
             <div className="flex items-center justify-between">
               <h3 className="font-display text-lg font-bold text-slate-900">
@@ -1943,10 +2207,10 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
       )}
       {/* CATEGORY EDIT / CREATE MODAL */}
       {editingCat && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-xs">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/50 p-0 sm:p-4 backdrop-blur-xs">
           <form
             onSubmit={handleSaveCat}
-            className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 space-y-4 shadow-2xl"
+            className="w-full max-w-md rounded-t-3xl sm:rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 pb-safe space-y-4 shadow-2xl max-h-[90dvh] overflow-y-auto"
           >
             <div className="flex items-center justify-between">
               <h3 className="font-display text-lg font-bold text-slate-900">

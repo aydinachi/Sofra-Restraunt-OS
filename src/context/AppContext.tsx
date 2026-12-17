@@ -256,6 +256,8 @@ function createInitialDemoState(): DemoState {
   };
 }
 
+const DEMO_IMAGE_MIGRATION_KEY = 'sofra_rms_dish_images_v2';
+
 function loadDemoState(): DemoState {
   try {
     const raw = localStorage.getItem(DEMO_STORAGE_KEY);
@@ -263,6 +265,19 @@ function loadDemoState(): DemoState {
     const parsed = JSON.parse(raw) as DemoState;
     if (!parsed.restaurant || !Array.isArray(parsed.menuItems)) {
       return createInitialDemoState();
+    }
+    if (!localStorage.getItem(DEMO_IMAGE_MIGRATION_KEY)) {
+      const demoImageById = new Map(DEMO_MENU_ITEMS.map((item) => [item.id, item.imageUrl]));
+      parsed.menuItems = parsed.menuItems.map((m) => {
+        const latestImg = demoImageById.get(m.id);
+        if (!latestImg) return m;
+        if (!m.imageUrl || m.id === 'item_bosanska_kafa' || m.id === 'item_student_soup_pie') {
+          return { ...m, imageUrl: latestImg };
+        }
+        return m;
+      });
+      localStorage.setItem(DEMO_STORAGE_KEY, JSON.stringify(parsed));
+      localStorage.setItem(DEMO_IMAGE_MIGRATION_KEY, '1');
     }
     return parsed;
   } catch {

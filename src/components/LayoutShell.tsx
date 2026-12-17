@@ -11,6 +11,7 @@ import {
   LogOut,
   Menu as MenuIcon,
   MessageSquareHeart,
+  MoreHorizontal,
   Package,
   Receipt,
   RotateCcw,
@@ -238,19 +239,20 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
       {/* Main Column */}
       <div className="flex-1 flex flex-col lg:pl-64 min-w-0">
         {/* Top Header Bar (Clean 3-Zone Contract) */}
-        <header className="no-print sticky top-0 z-30 h-14 border-b border-slate-200 bg-white/95 backdrop-blur-sm px-4 lg:px-6 flex items-center justify-between gap-4">
+        <header className="no-print sticky top-0 z-30 h-14 pt-safe border-b border-slate-200 bg-white/95 backdrop-blur-sm px-3 sm:px-4 lg:px-6 flex items-center justify-between gap-2 sm:gap-4">
           {/* Zone 1: Brand / Context */}
-          <div className="flex items-center gap-3 min-w-0">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
               aria-label="Open navigation"
-              className="lg:hidden flex h-10 w-10 items-center justify-center rounded-lg text-slate-700 hover:bg-slate-100 cursor-pointer shrink-0"
+              className="lg:hidden flex h-11 w-11 -ml-1.5 items-center justify-center rounded-xl text-slate-700 hover:bg-slate-100 cursor-pointer shrink-0"
             >
               <MenuIcon className="h-5 w-5" />
             </button>
             <span className="font-display text-base font-bold text-slate-900 whitespace-nowrap truncate">
-              {t(language, 'restaurantTag')}
+              <span className="sm:hidden">{t(language, 'appName')}</span>
+              <span className="hidden sm:inline">{t(language, 'restaurantTag')}</span>
             </span>
           </div>
 
@@ -261,15 +263,15 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
             <span>{mode === 'cloud' ? t(language, 'liveCloud') : t(language, 'demoSandbox')}</span>
           </div>
 
-          {/* Zone 3: Actions (Language on mobile, Notifications, Install PWA) */}
-          <div className="flex items-center gap-2 shrink-0">
+          {/* Zone 3: Actions (Language on mobile, Notifications, Install PWA on tablet/desktop) */}
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <div className="flex lg:hidden items-center gap-0.5 rounded-lg bg-slate-100 p-0.5">
               {LANGUAGES.map((l) => (
                 <button
                   key={l.code}
                   type="button"
                   onClick={() => setLanguage(l.code)}
-                  className={`rounded-md px-2 py-1 text-xs font-semibold cursor-pointer ${
+                  className={`rounded-md px-2 py-1.5 text-xs font-semibold min-h-[34px] cursor-pointer ${
                     language === l.code ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500'
                   }`}
                 >
@@ -282,71 +284,104 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
               <button
                 type="button"
                 onClick={() => setNotifOpen((v) => !v)}
-                aria-label="Notifications"
-                className="relative flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
+                aria-label={t(language, 'notificationsTitle')}
+                aria-expanded={notifOpen}
+                className="relative flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
               >
                 <Bell className="h-4 w-4" />
                 {unreadCount > 0 && (
-                  <span className="absolute -top-1 -right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-600 px-1 font-mono text-[10px] font-bold text-white tabular-nums">
+                  <span className="absolute top-1.5 right-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-600 px-1 font-mono text-[10px] font-bold text-white tabular-nums">
                     {unreadCount}
                   </span>
                 )}
               </button>
 
               {notifOpen && (
-                <div className="absolute right-0 mt-2 w-80 rounded-xl border border-slate-200 bg-white p-3 shadow-xl z-50">
-                  <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-                    <span className="text-xs font-semibold text-slate-900">
-                      Notifications ({unreadCount})
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setNotifOpen(false)}
-                      className="text-xs text-slate-500 hover:text-slate-900 cursor-pointer"
-                    >
-                      {t(language, 'close')}
-                    </button>
-                  </div>
-                  <div className="mt-2 max-h-72 overflow-y-auto divide-y divide-slate-100">
-                    {relevantNotifs.length === 0 ? (
-                      <p className="py-6 text-center text-xs text-slate-500">
-                        No notifications for this role yet.
-                      </p>
-                    ) : (
-                      relevantNotifs.slice(0, 10).map((n) => (
+                <>
+                  <div
+                    className="fixed inset-0 z-40 bg-slate-950/25 sm:bg-transparent"
+                    onClick={() => setNotifOpen(false)}
+                    aria-hidden="true"
+                  />
+                  <div
+                    role="dialog"
+                    aria-label={t(language, 'notificationsTitle')}
+                    className="fixed inset-x-3 top-[62px] z-50 sm:inset-x-auto sm:right-4 lg:right-6 sm:top-[62px] sm:w-96 rounded-2xl border border-slate-200 bg-white shadow-2xl overflow-hidden flex flex-col max-h-[min(72dvh,460px)]"
+                  >
+                    <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-slate-100 bg-slate-50/70 shrink-0">
+                      <span className="text-xs font-bold text-slate-900">
+                        {t(language, 'notificationsTitle')} ({unreadCount})
+                      </span>
+                      <div className="flex items-center gap-2">
+                        {unreadCount > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              relevantNotifs
+                                .filter((n) => !n.isRead)
+                                .forEach((n) => markNotificationRead(n.id));
+                            }}
+                            className="text-xs font-semibold text-emerald-800 hover:text-emerald-900 px-2 py-1 rounded-lg hover:bg-emerald-50 cursor-pointer"
+                          >
+                            {t(language, 'markAllRead')}
+                          </button>
+                        )}
                         <button
-                          key={n.id}
                           type="button"
-                          onClick={() => markNotificationRead(n.id)}
-                          className={`w-full text-left py-2.5 px-2 rounded-lg transition-colors cursor-pointer ${
-                            n.isRead ? 'opacity-60 hover:bg-slate-50' : 'bg-emerald-50/60 hover:bg-emerald-50'
-                          }`}
+                          onClick={() => setNotifOpen(false)}
+                          aria-label={t(language, 'close')}
+                          className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-200/70 hover:text-slate-900 cursor-pointer"
                         >
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-xs font-semibold text-slate-900 truncate">
-                              {n.title}
-                            </span>
-                            {!n.isRead && (
-                              <span className="text-[10px] font-semibold text-emerald-800 shrink-0">
-                                New
-                              </span>
-                            )}
-                          </div>
-                          <p className="mt-0.5 text-xs text-slate-600 line-clamp-2">{n.message}</p>
+                          <X className="h-4 w-4" />
                         </button>
-                      ))
-                    )}
+                      </div>
+                    </div>
+                    <div className="flex-1 overflow-y-auto overscroll-contain p-2 divide-y divide-slate-100">
+                      {relevantNotifs.length === 0 ? (
+                        <p className="py-8 text-center text-xs text-slate-500">
+                          No notifications for this role yet.
+                        </p>
+                      ) : (
+                        relevantNotifs.slice(0, 12).map((n) => (
+                          <button
+                            key={n.id}
+                            type="button"
+                            onClick={() => {
+                              markNotificationRead(n.id);
+                              setNotifOpen(false);
+                            }}
+                            className={`w-full text-left py-2.5 px-3 rounded-xl transition-colors cursor-pointer ${
+                              n.isRead ? 'opacity-65 hover:bg-slate-50' : 'bg-emerald-50/70 hover:bg-emerald-50'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-xs font-semibold text-slate-900 truncate">
+                                {n.title}
+                              </span>
+                              {!n.isRead && (
+                                <span className="text-[10px] font-bold text-emerald-800 shrink-0">
+                                  New
+                                </span>
+                              )}
+                            </div>
+                            <p className="mt-0.5 text-xs text-slate-600 line-clamp-2 break-words">{n.message}</p>
+                          </button>
+                        ))
+                      )}
+                    </div>
                   </div>
-                </div>
+                </>
               )}
             </div>
 
-            <PWAInstallButton label={t(language, 'installApp')} />
+            <div className="hidden sm:flex">
+              <PWAInstallButton label={t(language, 'installApp')} />
+            </div>
           </div>
         </header>
 
         {/* Main Workspace Content */}
-        <main className="flex-1 p-4 pb-24 md:p-6 lg:pb-8 max-w-7xl w-full mx-auto">
+        <main className="flex-1 min-w-0 w-full max-w-7xl mx-auto px-3 py-4 sm:p-6 pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))] lg:pb-8">
           {children}
         </main>
       </div>
@@ -354,10 +389,10 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
       {/* Mobile Bottom Tab Bar (Thumb-Zone Navigation) */}
       <nav
         aria-label="Mobile quick navigation"
-        className="no-print lg:hidden fixed bottom-0 left-0 right-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur-md"
+        className="no-print lg:hidden fixed bottom-0 left-0 right-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur-md pb-safe"
       >
-        <div className="grid grid-flow-col auto-cols-fr h-16">
-          {navItems.slice(0, 4).map((item) => {
+        <div className="grid grid-flow-col auto-cols-fr min-h-[60px]">
+          {(navItems.length > 4 ? navItems.slice(0, 3) : navItems).map((item) => {
             const Icon = item.icon;
             const isActive = activeTab === item.id;
             return (
@@ -365,12 +400,12 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
                 key={item.id}
                 type="button"
                 onClick={() => onSelectTab(item.id)}
-                className={`relative flex flex-col items-center justify-center gap-0.5 px-1 min-h-[44px] cursor-pointer ${
-                  isActive ? 'text-emerald-800' : 'text-slate-500'
+                className={`relative flex flex-col items-center justify-center gap-0.5 px-1 min-h-[48px] cursor-pointer ${
+                  isActive ? 'text-emerald-800 font-semibold' : 'text-slate-500'
                 }`}
               >
                 <Icon className="h-5 w-5" />
-                <span className="text-[10px] font-medium truncate max-w-[72px]">
+                <span className="text-[10px] font-medium truncate max-w-[76px]">
                   {item.label}
                 </span>
                 {typeof item.badgeCount === 'number' && item.badgeCount > 0 && (
@@ -381,6 +416,22 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
               </button>
             );
           })}
+          {navItems.length > 4 && (
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(true)}
+              className={`relative flex flex-col items-center justify-center gap-0.5 px-1 min-h-[48px] cursor-pointer ${
+                navItems.slice(3).some((n) => n.id === activeTab)
+                  ? 'text-emerald-800 font-semibold'
+                  : 'text-slate-500'
+              }`}
+            >
+              <MoreHorizontal className="h-5 w-5" />
+              <span className="text-[10px] font-medium truncate max-w-[76px]">
+                {t(language, 'nav_more')}
+              </span>
+            </button>
+          )}
         </div>
       </nav>
 
@@ -453,12 +504,15 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
               })}
             </div>
 
-            <div className="pt-3 border-t border-slate-200 space-y-2">
+            <div className="pt-3 border-t border-slate-200 space-y-2 pb-safe">
+              <div className="sm:hidden">
+                <PWAInstallButton label={t(language, 'installApp')} fullWidth />
+              </div>
               {mode === 'cloud' ? (
                 <button
                   type="button"
                   onClick={logout}
-                  className="w-full flex items-center justify-center gap-2 rounded-xl border border-slate-200 py-2.5 text-sm font-medium text-slate-700 cursor-pointer"
+                  className="w-full flex items-center justify-center gap-2 rounded-xl border border-slate-200 py-2.5 min-h-[44px] text-sm font-medium text-slate-700 cursor-pointer"
                 >
                   <LogOut className="h-4 w-4" />
                   <span>{t(language, 'signOut')}</span>
@@ -467,7 +521,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
                 <button
                   type="button"
                   onClick={loginWithGoogle}
-                  className="w-full flex items-center justify-center gap-2 rounded-xl bg-slate-900 py-2.5 text-sm font-medium text-white cursor-pointer"
+                  className="w-full flex items-center justify-center gap-2 rounded-xl bg-slate-900 py-2.5 min-h-[44px] text-sm font-medium text-white cursor-pointer"
                 >
                   <LogIn className="h-4 w-4" />
                   <span>{t(language, 'signInGoogle')}</span>
@@ -482,7 +536,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
       {toastMessage && (
         <div
           role="status"
-          className="no-print fixed top-16 right-4 z-50 rounded-xl border border-emerald-700/20 bg-emerald-900 px-4 py-2.5 text-xs font-medium text-white shadow-lg"
+          className="no-print fixed top-16 left-3 right-3 sm:left-auto sm:right-4 sm:max-w-sm z-50 rounded-xl border border-emerald-700/20 bg-emerald-900 px-4 py-2.5 text-xs font-medium text-white shadow-lg text-center sm:text-left"
         >
           {toastMessage}
         </div>

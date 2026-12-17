@@ -4,9 +4,10 @@ import { usePWAInstall } from '../hooks/usePWAInstall';
 
 interface PWAInstallButtonProps {
   label: string;
+  fullWidth?: boolean;
 }
 
-export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ label }) => {
+export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ label, fullWidth = false }) => {
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
   const [showIOSGuide, setShowIOSGuide] = useState(false);
 
@@ -19,7 +20,9 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ label }) => 
       <button
         type="button"
         onClick={install}
-        className="inline-flex items-center gap-2 rounded-lg border border-emerald-700/20 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-900 hover:bg-emerald-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+        className={`inline-flex items-center justify-center gap-2 rounded-xl border border-emerald-700/20 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-900 hover:bg-emerald-100 transition-colors whitespace-nowrap shrink-0 min-h-[44px] cursor-pointer ${
+          fullWidth ? 'w-full' : ''
+        }`}
       >
         <Download className="h-3.5 w-3.5" />
         <span>{label}</span>
@@ -33,15 +36,18 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ label }) => 
         <button
           type="button"
           onClick={() => setShowIOSGuide(true)}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          className={`inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0 min-h-[44px] cursor-pointer ${
+            fullWidth ? 'w-full' : ''
+          }`}
         >
           <Download className="h-3.5 w-3.5" />
           <span>{label}</span>
         </button>
 
         {showIOSGuide && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-xs">
-            <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
+          <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/50 p-0 sm:p-4 backdrop-blur-xs">
+            <div className="w-full sm:max-w-sm rounded-t-3xl sm:rounded-2xl border border-slate-200 bg-white p-6 pb-safe shadow-xl">
+              <div className="w-10 h-1 rounded-full bg-slate-200 mx-auto mb-4 sm:hidden" />
               <h3 className="font-display text-lg font-semibold text-slate-900">
                 Install on iPhone / iPad
               </h3>
@@ -53,7 +59,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ label }) => 
               <button
                 type="button"
                 onClick={() => setShowIOSGuide(false)}
-                className="mt-5 w-full rounded-xl bg-slate-900 py-2.5 text-sm font-medium text-white hover:bg-slate-800 transition-colors cursor-pointer"
+                className="mt-5 w-full rounded-xl bg-slate-900 py-3 text-sm font-medium text-white hover:bg-slate-800 transition-colors min-h-[44px] cursor-pointer"
               >
                 Close
               </button>

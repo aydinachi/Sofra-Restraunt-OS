@@ -52,6 +52,9 @@ const BS: Dict = {
   nav_team: 'Tim',
   nav_ledger: 'Transakcije',
   nav_reports: 'Izvještaji',
+  nav_more: 'Više',
+  notificationsTitle: 'Obavještenja',
+  markAllRead: 'Označi sve',
 
   // Customer Menu & Cart
   allCategories: 'Sve kategorije',
@@ -197,6 +200,9 @@ const EN: Dict = {
   nav_team: 'Team & Roles',
   nav_ledger: 'Transactions',
   nav_reports: 'Reports',
+  nav_more: 'More',
+  notificationsTitle: 'Notifications',
+  markAllRead: 'Mark all read',
 
   allCategories: 'All Categories',
   studentMenuOnly: 'Student Menu',
@@ -337,6 +343,9 @@ const DE: Dict = {
   nav_team: 'Team',
   nav_ledger: 'Transaktionen',
   nav_reports: 'Berichte',
+  nav_more: 'Mehr',
+  notificationsTitle: 'Benachrichtigungen',
+  markAllRead: 'Alle gelesen',
 
   allCategories: 'Alle Kategorien',
   studentMenuOnly: 'Studentenmenü',
