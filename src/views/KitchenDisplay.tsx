@@ -71,23 +71,23 @@ export const KitchenDisplay: React.FC<KitchenDisplayProps> = ({ activeTab }) => 
   };
 
   const handleAcceptOrder = async (order: Order) => {
-    const eta = getEtaForOrder(order);
+    const eta = Math.max(1, getEtaForOrder(order));
     await updateOrderStatus(
       order.id,
       'accepted',
       eta,
-      `Prihvaćeno u kuhinji · ${eta} min`
+      tf(language, 'historyAcceptedEta', { eta })
     );
     showToast(tf(language, 'toastOrderAcceptedEta', { code: order.orderCode, eta }));
   };
 
   const handleStartPrep = async (order: Order) => {
-    const eta = getEtaForOrder(order);
+    const eta = Math.max(1, getEtaForOrder(order));
     await updateOrderStatus(
       order.id,
       'preparing',
       eta,
-      'Priprema započeta'
+      tf(language, 'historyMovedTo', { status: t(language, 'status_preparing') })
     );
     showToast(tf(language, 'toastOrderPreparing', { code: order.orderCode }));
   };
@@ -97,25 +97,28 @@ export const KitchenDisplay: React.FC<KitchenDisplayProps> = ({ activeTab }) => 
       order.id,
       'ready',
       order.estimatedPrepMinutes,
-      'Spremno za konobara'
+      tf(language, 'historyMovedTo', { status: t(language, 'status_ready') })
     );
     showToast(tf(language, 'toastOrderReadyWaiter', { code: order.orderCode }));
   };
 
   // Quick stock consumption in KDS Stock tab
-  const [consumeId, setConsumeId] = useState<string>(inventory[0]?.id || '');
+  const [consumeId, setConsumeId] = useState<string>('');
   const [consumeQty, setConsumeQty] = useState<number>(1);
   const [consumeReason, setConsumeReason] = useState<string>('');
+  const activeConsumeId = consumeId || inventory[0]?.id || '';
 
   const handleKitchenConsume = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!consumeId || consumeQty <= 0) return;
+    if (!activeConsumeId || consumeQty <= 0) return;
     await recordInventoryMovement(
-      consumeId,
+      activeConsumeId,
       'consumed',
       consumeQty,
       consumeReason.trim() || t(language, 'kitchenPrepBatchPlaceholder')
     );
+    setConsumeQty(1);
+    setConsumeReason('');
     showToast(t(language, 'toastStockUpdated'));
   };
 
@@ -360,7 +363,7 @@ export const KitchenDisplay: React.FC<KitchenDisplayProps> = ({ activeTab }) => 
                                 onChange={(e) =>
                                   setEtaDrafts((prev) => ({
                                     ...prev,
-                                    [order.id]: Number(e.target.value),
+                                    [order.id]: Math.max(1, Number(e.target.value) || 1),
                                   }))
                                 }
                                 className="w-full min-w-0 rounded-lg border border-slate-200 bg-white px-1.5 py-2 text-center font-mono text-xs font-bold tabular-nums min-h-[42px]"
@@ -431,7 +434,7 @@ export const KitchenDisplay: React.FC<KitchenDisplayProps> = ({ activeTab }) => 
                 {t(language, 'ingredientLabel')}
               </label>
               <select
-                value={consumeId}
+                value={activeConsumeId}
                 onChange={(e) => setConsumeId(e.target.value)}
                 className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm min-h-[44px]"
               >

@@ -110,13 +110,12 @@ export const CustomerPortal: React.FC<CustomerPortalProps> = ({ activeTab, onSel
   const [orderAllergies, setOrderAllergies] = useState<string>('');
   const [orderInstructions, setOrderInstructions] = useState<string>('');
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('online_card');
-  const [simulateDecline, setSimulateDecline] = useState<boolean>(false);
   const [isSubmittingOrder, setIsSubmittingOrder] = useState<boolean>(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
 
   // Reservation form state
   const [resName, setResName] = useState<string>(currentUser.displayName);
-  const [resPhone, setResPhone] = useState<string>('+387 61 000 000');
+  const [resPhone, setResPhone] = useState<string>('');
   const [resPartySize, setResPartySize] = useState<number>(2);
   const [resDate, setResDate] = useState<string>(new Date().toISOString().slice(0, 10));
   const [resTime, setResTime] = useState<string>('19:00');
@@ -167,7 +166,7 @@ export const CustomerPortal: React.FC<CustomerPortalProps> = ({ activeTab, onSel
   const myOrders = useMemo(
     () =>
       orders
-        .filter((o) => o.customerId === currentUser.uid || o.isDemo)
+        .filter((o) => o.customerId === currentUser.uid)
         .sort((a, b) => b.occurredAtMs - a.occurredAtMs),
     [orders, currentUser.uid]
   );
@@ -180,12 +179,16 @@ export const CustomerPortal: React.FC<CustomerPortalProps> = ({ activeTab, onSel
   );
 
   const myReservations = useMemo(
-    () =>
-      reservations.filter(
-        (r) => r.customerId === currentUser.uid || r.isDemo
-      ),
+    () => reservations.filter((r) => r.customerId === currentUser.uid),
     [reservations, currentUser.uid]
   );
+
+  const myComplaints = useMemo(
+    () => complaints.filter((c) => c.customerId === currentUser.uid),
+    [complaints, currentUser.uid]
+  );
+
+  const selectedResTable = tables.find((tbl) => tbl.id === resTableId);
 
   const openCustomize = (item: MenuItem) => {
     setCustomizingItem(item);
@@ -242,7 +245,6 @@ export const CustomerPortal: React.FC<CustomerPortalProps> = ({ activeTab, onSel
         amountBam: cartTotals.total,
         paymentMethod,
         providerMode: restaurant.paymentProviderMode,
-        simulateFailure: paymentMethod === 'online_card' && simulateDecline,
       });
 
       if (paymentRes.status === 'failed') {
@@ -788,18 +790,25 @@ export const CustomerPortal: React.FC<CustomerPortalProps> = ({ activeTab, onSel
                       <span className="font-mono text-sm font-bold text-slate-900 tabular-nums mr-1">
                         {formatBam(order.totalBam)}
                       </span>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setReviewOrderTarget(order);
-                          setRatingValue(5);
-                          setRatingComment('');
-                        }}
-                        className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 min-h-[40px] cursor-pointer"
-                      >
-                        <Star className="h-3.5 w-3.5 text-amber-500" />
-                        <span>{t(language, 'rateOrder')}</span>
-                      </button>
+                      {reviews.some((rev) => rev.orderId === order.id) ? (
+                        <span className="inline-flex items-center gap-1 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800 min-h-[40px]">
+                          <CheckCircle2 className="h-3.5 w-3.5" />
+                          <span>{t(language, 'ratedBadge')}</span>
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setReviewOrderTarget(order);
+                            setRatingValue(5);
+                            setRatingComment('');
+                          }}
+                          className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 min-h-[40px] cursor-pointer"
+                        >
+                          <Star className="h-3.5 w-3.5 text-amber-500" />
+                          <span>{t(language, 'rateOrder')}</span>
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={() => {
@@ -853,10 +862,11 @@ export const CustomerPortal: React.FC<CustomerPortalProps> = ({ activeTab, onSel
                   {t(language, 'phone')}
                 </label>
                 <input
-                  type="text"
+                  type="tel"
                   required
                   value={resPhone}
                   onChange={(e) => setResPhone(e.target.value)}
+                  placeholder="+387 61 234 567"
                   className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm min-h-[44px]"
                 />
               </div>
@@ -873,7 +883,14 @@ export const CustomerPortal: React.FC<CustomerPortalProps> = ({ activeTab, onSel
                   max={20}
                   required
                   value={resPartySize}
-                  onChange={(e) => setResPartySize(Number(e.target.value))}
+                  onChange={(e) => {
+                    const nextSize = Number(e.target.value);
+                    setResPartySize(nextSize);
+                    const fit = tables.find((tbl) => tbl.capacity >= nextSize);
+                    if (fit && (!selectedResTable || selectedResTable.capacity < nextSize)) {
+                      setResTableId(fit.id);
+                    }
+                  }}
                   className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-mono tabular-nums min-h-[44px]"
                 />
               </div>
@@ -919,6 +936,14 @@ export const CustomerPortal: React.FC<CustomerPortalProps> = ({ activeTab, onSel
                   </option>
                 ))}
               </select>
+              {selectedResTable && selectedResTable.capacity < resPartySize && (
+                <p className="mt-1.5 text-xs font-medium text-amber-700">
+                  {tf(language, 'tableCapacityWarning', {
+                    seats: selectedResTable.capacity,
+                    party: resPartySize,
+                  })}
+                </p>
+              )}
             </div>
 
             <div>
@@ -945,7 +970,7 @@ export const CustomerPortal: React.FC<CustomerPortalProps> = ({ activeTab, onSel
 
           <div className="lg:col-span-7 space-y-3">
             <h3 className="font-display text-lg font-bold text-slate-900">
-              {t(language, 'nav_reservations')}
+              {t(language, 'myReservationsTitle')}
             </h3>
             {myReservations.length === 0 ? (
               <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
@@ -973,7 +998,7 @@ export const CustomerPortal: React.FC<CustomerPortalProps> = ({ activeTab, onSel
                         <p className="mt-1 text-xs text-slate-600">{r.notes}</p>
                       )}
                     </div>
-                    {r.status === 'pending' && (
+                    {(r.status === 'pending' || r.status === 'confirmed') && (
                       <button
                         type="button"
                         onClick={() => updateReservationStatus(r.id, 'cancelled')}
@@ -1031,10 +1056,13 @@ export const CustomerPortal: React.FC<CustomerPortalProps> = ({ activeTab, onSel
             <h2 className="font-display text-lg font-bold text-slate-900">
               {t(language, 'supportTicketsTitle')}
             </h2>
-            <div className="space-y-3">
-              {complaints
-                .filter((c) => c.customerId === currentUser.uid || c.isDemo)
-                .map((cmp) => (
+            {myComplaints.length === 0 ? (
+              <div className="rounded-2xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-500">
+                {t(language, 'noComplaintsYet')}
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {myComplaints.map((cmp) => (
                   <div
                     key={cmp.id}
                     className="rounded-2xl border border-slate-200 bg-white p-4 space-y-2"
@@ -1061,7 +1089,8 @@ export const CustomerPortal: React.FC<CustomerPortalProps> = ({ activeTab, onSel
                     )}
                   </div>
                 ))}
-            </div>
+              </div>
+            )}
           </section>
         </div>
       )}
@@ -1372,17 +1401,9 @@ export const CustomerPortal: React.FC<CustomerPortalProps> = ({ activeTab, onSel
                       </div>
 
                       {paymentMethod === 'online_card' && (
-                        <div className="mt-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900 space-y-2">
-                          <p>{t(language, 'demoPaymentNotice')}</p>
-                          <label className="flex items-center gap-2 font-medium cursor-pointer">
-                            <input
-                              type="checkbox"
-                              checked={simulateDecline}
-                              onChange={(e) => setSimulateDecline(e.target.checked)}
-                            />
-                            <span>{t(language, 'testFailedCardAuth')}</span>
-                          </label>
-                        </div>
+                        <p className="mt-2 rounded-xl border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-xs text-emerald-900">
+                          {t(language, 'onlineCardCheckoutNote')}
+                        </p>
                       )}
                     </div>
                   </div>

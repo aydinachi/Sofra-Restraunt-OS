@@ -98,6 +98,8 @@ export const WaiterDashboard: React.FC<WaiterDashboardProps> = ({
         return (
           o.orderCode.toLowerCase().includes(q) ||
           o.customerName.toLowerCase().includes(q) ||
+          String(o.tableNumber).includes(q) ||
+          `stol ${o.tableNumber}`.includes(q) ||
           `table ${o.tableNumber}`.includes(q)
         );
       })
@@ -174,6 +176,7 @@ export const WaiterDashboard: React.FC<WaiterDashboardProps> = ({
         waiterId: currentUser.uid,
       });
       setPosItems([]);
+      setPosGuestName('');
       setPosAllergies('');
       setPosInstructions('');
       showToast(tf(language, 'toastDispatchedKitchen', { code: created.orderCode }));
@@ -368,16 +371,25 @@ export const WaiterDashboard: React.FC<WaiterDashboardProps> = ({
                       </button>
                     )}
                     {(r.status === 'confirmed' || r.status === 'pending') && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          updateReservationStatus(r.id, 'seated');
-                          if (r.tableId) updateTableStatus(r.tableId, 'occupied', '');
-                        }}
-                        className="rounded-xl bg-emerald-800 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-900 min-h-[44px] cursor-pointer"
-                      >
-                        {t(language, 'seatGuestsBtn')}
-                      </button>
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            updateReservationStatus(r.id, 'seated');
+                            if (r.tableId) updateTableStatus(r.tableId, 'occupied', '');
+                          }}
+                          className="rounded-xl bg-emerald-800 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-900 min-h-[44px] cursor-pointer"
+                        >
+                          {t(language, 'seatGuestsBtn')}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => updateReservationStatus(r.id, 'cancelled')}
+                          className="rounded-xl border border-rose-200 px-3 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-50 min-h-[44px] cursor-pointer"
+                        >
+                          {t(language, 'cancel')}
+                        </button>
+                      </>
                     )}
                   </div>
                 </div>

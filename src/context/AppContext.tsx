@@ -76,9 +76,9 @@ import {
 } from '../types/models';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
 
-import { t } from '../i18n/translations';
+import { getInventoryName, getOrderStatusLabel, t, tf } from '../i18n/translations';
 
-const DEMO_STORAGE_KEY = 'sofra_rms_demo_state_v1';
+const DEMO_STORAGE_KEY = 'sofra_rms_demo_state_v2';
 const OFFLINE_QUEUE_KEY = 'sofra_rms_offline_queue_v1';
 const LANG_STORAGE_KEY = 'sofra_rms_lang_v2';
 const ROLE_STORAGE_KEY = 'sofra_rms_demo_role_v1';
@@ -355,7 +355,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return (
         cloudProfile ?? {
           uid: firebaseUser.uid,
-          displayName: firebaseUser.displayName || 'Guest User',
+          displayName: firebaseUser.displayName || t(language, 'guestFallback'),
           email: firebaseUser.email || '',
           role: actualRole,
           isStudentVerified: false,
@@ -430,7 +430,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           } else {
             const initialProfile: UserProfile = {
               uid: sanitizeId(user.uid, 'usr'),
-              displayName: clampStr(user.displayName || user.email || 'Guest', 120),
+              displayName: clampStr(user.displayName || user.email || t(language, 'guestFallback'), 120),
               email: clampStr(user.email || '', 160),
               role: isBootstrappedOwner ? 'owner' : 'customer',
               isStudentVerified: false,
@@ -1010,8 +1010,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             byRole: activeRole,
             note:
               input.orderType === 'dine_in'
-                ? `Table ${input.tableNumber} order placed`
-                : 'Takeaway order placed',
+                ? tf(language, 'historyOrderPlacedTable', { table: input.tableNumber })
+                : t(language, 'historyOrderPlacedTakeaway'),
           },
         ],
         occurredAtMs: nowMs,
@@ -1037,17 +1037,24 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             }
           : null;
 
+      const orderTargetLabel =
+        order.orderType === 'dine_in'
+          ? `${t(language, 'tableLabel')} ${order.tableNumber}`
+          : t(language, 'takeaway');
       const notifForChef: AppNotification = {
         id: createEntityId('notif'),
         targetRole: 'chef',
         targetUserId: '',
         orderId,
         orderCode,
-        title: `New Order ${orderCode}`,
-        message: `${
-          order.orderType === 'dine_in' ? `Table ${order.tableNumber}` : 'Takeaway'
-        } · ${order.items.length} items${
-          order.allergiesSummary ? ` · ALLERGY: ${order.allergiesSummary}` : ''
+        title: tf(language, 'notifNewOrderTitle', { code: orderCode }),
+        message: `${tf(language, 'notifNewOrderMsg', {
+          target: orderTargetLabel,
+          count: order.items.length,
+        })}${
+          order.allergiesSummary
+            ? ` · ${tf(language, 'notifAllergyTag', { allergies: order.allergiesSummary })}`
+            : ''
         }`,
         type: 'order_new',
         isRead: false,
@@ -1087,7 +1094,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
       return order;
     },
-    [currentUser, activeRole, mode, persistDemoState, queueOrExecuteOp]
+    [currentUser, activeRole, mode, language, persistDemoState, queueOrExecuteOp]
   );
 
   const activeOrders = mode === 'cloud' ? cloudOrders : demoState.orders;
@@ -1114,8 +1121,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         note: clampStr(
           note ||
             (nextStatus === 'accepted' && updatedEta > 0
-              ? `Accepted · Est. ${updatedEta} min`
-              : `Moved to ${nextStatus}`),
+              ? tf(language, 'historyAcceptedEta', { eta: updatedEta })
+              : tf(language, 'historyMovedTo', { status: getOrderStatusLabel(nextStatus, language) })),
           140
         ),
       };
@@ -1145,6 +1152,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
 
       // Notification when food is ready
+      const readyTargetLabel =
+        target.orderType === 'dine_in'
+          ? `${t(language, 'tableLabel')} ${target.tableNumber}`
+          : t(language, 'takeaway');
       const readyNotif: AppNotification | null =
         nextStatus === 'ready'
           ? {
@@ -1153,10 +1164,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               targetUserId: target.waiterId || '',
               orderId: target.id,
               orderCode: target.orderCode,
-              title: `Order ${target.orderCode} Ready`,
-              message: `${
-                target.orderType === 'dine_in' ? `Table ${target.tableNumber}` : 'Takeaway'
-              } is ready at the kitchen pass.`,
+              title: tf(language, 'notifOrderReadyTitle', { code: target.orderCode }),
+              message: tf(language, 'notifOrderReadyMsg', { target: readyTargetLabel }),
               type: 'order_ready',
               isRead: false,
               createdByUid: currentUser.uid,
@@ -1174,10 +1183,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           const newMovs: InventoryMovement[] = stockDeductions.map((d) => ({
             id: createEntityId('mov'),
             inventoryId: d.inv.id,
-            itemName: d.inv.nameEn,
+            itemName: getInventoryName(d.inv, language),
             type: 'consumed',
             quantityDelta: -d.delta,
-            reason: `Auto-deducted for ${target.orderCode}`,
+            reason: tf(language, 'autoDeductedReason', { code: target.orderCode }),
             orderId: target.id,
             recordedByUid: currentUser.uid,
             occurredAtMs: nowMs,
@@ -1232,7 +1241,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           readyNotif,
           stockDeductions: stockDeductions.map((d) => ({
             inventoryId: d.inv.id,
-            itemName: d.inv.nameEn,
+            itemName: getInventoryName(d.inv, language),
             nextStock: roundBam(Math.max(0, d.inv.currentStock - d.delta)),
             delta: d.delta,
             orderCode: target.orderCode,
@@ -1244,7 +1253,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         `orders/${orderId}`
       );
     },
-    [activeOrders, activeMenuItems, activeInventory, currentUser, activeRole, mode, persistDemoState, queueOrExecuteOp]
+    [activeOrders, activeMenuItems, activeInventory, currentUser, activeRole, mode, language, persistDemoState, queueOrExecuteOp]
   );
 
   const recordCashPayment = useCallback(
@@ -1757,7 +1766,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const mov: InventoryMovement = {
         id: movId,
         inventoryId,
-        itemName: item.nameEn,
+        itemName: getInventoryName(item, language),
         type,
         quantityDelta: roundBam(signedDelta),
         reason: clampStr(reason, 200),
@@ -1793,7 +1802,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         handleFirestoreError(err, OperationType.WRITE, `inventoryMovements/${movId}`);
       }
     },
-    [activeInventory, currentUser.uid, mode, persistDemoState]
+    [activeInventory, currentUser.uid, mode, language, persistDemoState]
   );
 
   const updateTableStatus = useCallback(

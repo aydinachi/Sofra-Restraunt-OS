@@ -202,9 +202,10 @@ export const AccountantDashboard: React.FC<AccountantDashboardProps> = ({ active
             onClick={() =>
               exportFinancialPdf(
                 restaurant.name,
-                `${bounds.startLabel} to ${bounds.endLabel}`,
+                `${bounds.startLabel} ${t(language, 'toSeparator')} ${bounds.endLabel}`,
                 filteredTransactions,
-                periodTotals
+                periodTotals,
+                language
               )
             }
             className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 min-h-[42px] text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
@@ -525,7 +526,8 @@ export const AccountantDashboard: React.FC<AccountantDashboardProps> = ({ active
                       restaurant.name,
                       `${bounds.startLabel} ${t(language, 'toSeparator')} ${bounds.endLabel}`,
                       filteredTransactions,
-                      periodTotals
+                      periodTotals,
+                      language
                     )
                   }
                   className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-800 py-2.5 text-xs font-semibold text-white hover:bg-emerald-900 cursor-pointer"

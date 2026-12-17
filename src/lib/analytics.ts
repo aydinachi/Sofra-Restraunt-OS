@@ -1,6 +1,7 @@
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import {
+  InventoryItem,
   InventoryMovement,
   Language,
   MenuCategory,
@@ -8,7 +9,14 @@ import {
   Order,
   Transaction,
 } from '../types/models';
-import { getCategoryName, getDishName } from '../i18n/translations';
+import {
+  getCategoryName,
+  getDishName,
+  getInventoryName,
+  getPaymentMethodLabel,
+  getPaymentStatusLabel,
+  t,
+} from '../i18n/translations';
 import { formatBam, roundBam } from './validation';
 
 export type DatePeriod = 'today' | '7d' | '30d' | 'month' | 'custom';
@@ -185,16 +193,23 @@ export function buildPeakHoursSeries(orders: Order[]) {
   return hours;
 }
 
-export function buildInventoryConsumption(movements: InventoryMovement[]) {
+export function buildInventoryConsumption(
+  movements: InventoryMovement[],
+  inventory: InventoryItem[] = [],
+  lang: Language = 'bs'
+) {
   const map = new Map<string, { item: string; consumed: number; restocked: number }>();
   movements.forEach((m) => {
-    const cur = map.get(m.itemName) ?? { item: m.itemName, consumed: 0, restocked: 0 };
+    const inv = inventory.find((iv) => iv.id === m.inventoryId);
+    const itemName = inv ? getInventoryName(inv, lang) : m.itemName;
+    const key = m.inventoryId || itemName;
+    const cur = map.get(key) ?? { item: itemName, consumed: 0, restocked: 0 };
     if (m.type === 'consumed') {
       cur.consumed = roundBam(cur.consumed + Math.abs(m.quantityDelta));
     } else if (m.type === 'incoming') {
       cur.restocked = roundBam(cur.restocked + Math.abs(m.quantityDelta));
     }
-    map.set(m.itemName, cur);
+    map.set(key, cur);
   });
   return Array.from(map.values()).slice(0, 8);
 }
@@ -255,29 +270,43 @@ export function exportFinancialPdf(
   restaurantName: string,
   periodLabel: string,
   transactions: Transaction[],
-  totals: ReturnType<typeof computeFinancialTotals>
+  totals: ReturnType<typeof computeFinancialTotals>,
+  lang: Language = 'bs'
 ) {
   const doc = new jsPDF();
   doc.setFontSize(16);
-  doc.text(`${restaurantName} — Financial Report`, 14, 18);
+  doc.text(`${restaurantName} — ${t(lang, 'pdfReportTitle')}`, 14, 18);
   doc.setFontSize(10);
-  doc.text(`Period: ${periodLabel} | Generated: ${new Date().toLocaleString()}`, 14, 25);
+  doc.text(
+    `${t(lang, 'pdfPeriod')}: ${periodLabel} | ${t(lang, 'pdfGenerated')}: ${new Date().toLocaleString()}`,
+    14,
+    25
+  );
 
   doc.setFontSize(11);
-  doc.text(`Total Revenue: ${formatBam(totals.totalRevenueBam)}`, 14, 34);
-  doc.text(`Cash Revenue: ${formatBam(totals.cashRevenueBam)}`, 14, 40);
-  doc.text(`Online Card Revenue: ${formatBam(totals.cardRevenueBam)}`, 14, 46);
-  doc.text(`Completed Transactions: ${totals.completedCount}`, 14, 52);
+  doc.text(`${t(lang, 'pdfTotalRevenue')}: ${formatBam(totals.totalRevenueBam)}`, 14, 34);
+  doc.text(`${t(lang, 'pdfCashRevenue')}: ${formatBam(totals.cashRevenueBam)}`, 14, 40);
+  doc.text(`${t(lang, 'pdfCardRevenue')}: ${formatBam(totals.cardRevenueBam)}`, 14, 46);
+  doc.text(`${t(lang, 'pdfCompletedTx')}: ${totals.completedCount}`, 14, 52);
 
   autoTable(doc, {
     startY: 58,
-    head: [['Order ID', 'Date & Time', 'Method', 'Provider', 'Status', 'Amount']],
+    head: [
+      [
+        t(lang, 'colOrderId'),
+        t(lang, 'pdfColDate'),
+        t(lang, 'colMethod'),
+        t(lang, 'pdfColProvider'),
+        t(lang, 'colStatus'),
+        t(lang, 'colAmount'),
+      ],
+    ],
     body: transactions.map((tx) => [
       tx.orderCode,
       new Date(tx.occurredAtMs).toLocaleString(),
-      tx.paymentMethod === 'cash' ? 'Cash' : 'Online Card',
+      getPaymentMethodLabel(tx.paymentMethod, lang),
       tx.provider,
-      tx.status.toUpperCase(),
+      getPaymentStatusLabel(tx.status, lang),
       formatBam(tx.amountBam),
     ]),
     styles: { fontSize: 8 },

@@ -11,11 +11,14 @@ import { OwnerDashboard } from './views/OwnerDashboard';
 import { WaiterDashboard } from './views/WaiterDashboard';
 
 const RoleWorkspace: React.FC = () => {
-  const { activeRole, language, orders, inventory, complaints, isLoadingData } = useApp();
+  const { activeRole, currentUser, language, orders, inventory, complaints, isLoadingData } = useApp();
 
   const navItems: NavDestination[] = useMemo(() => {
     const activeOrdersCount = orders.filter(
       (o) => !['completed', 'cancelled'].includes(o.status)
+    ).length;
+    const myActiveOrdersCount = orders.filter(
+      (o) => o.customerId === currentUser.uid && !['completed', 'cancelled'].includes(o.status)
     ).length;
     const readyCount = orders.filter((o) => o.status === 'ready').length;
     const newKdsCount = orders.filter((o) => o.status === 'new').length;
@@ -29,7 +32,7 @@ const RoleWorkspace: React.FC = () => {
           id: 'orders',
           label: t(language, 'nav_orders'),
           icon: ROLE_NAV_CONFIG.ClipboardList,
-          badgeCount: activeOrdersCount,
+          badgeCount: myActiveOrdersCount,
         },
         {
           id: 'reservations',
@@ -112,9 +115,15 @@ const RoleWorkspace: React.FC = () => {
       { id: 'ledger', label: t(language, 'nav_ledger'), icon: ROLE_NAV_CONFIG.FileSpreadsheet },
       { id: 'reports', label: t(language, 'nav_reports'), icon: ROLE_NAV_CONFIG.Receipt },
     ];
-  }, [activeRole, language, orders, inventory, complaints]);
+  }, [activeRole, currentUser.uid, language, orders, inventory, complaints]);
 
   const [activeTab, setActiveTab] = useState<string>(navItems[0]?.id || 'menu');
+
+  // Reset to role's home tab when switching roles
+  useEffect(() => {
+    setActiveTab(navItems[0]?.id || '');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeRole]);
 
   // Ensure activeTab always belongs to the activeRole's permitted routes
   useEffect(() => {

@@ -248,8 +248,8 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
   );
   const peakHours = useMemo(() => buildPeakHoursSeries(filteredOrders), [filteredOrders]);
   const invConsumption = useMemo(
-    () => buildInventoryConsumption(inventoryMovements),
-    [inventoryMovements]
+    () => buildInventoryConsumption(inventoryMovements, inventory, language),
+    [inventoryMovements, inventory, language]
   );
   const avgServeMin = useMemo(() => computeAvgServeMinutes(orders), [orders]);
 
@@ -336,6 +336,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
       movQty,
       movReason.trim() || t(language, 'supplierRestockPlaceholder')
     );
+    setMovReason('');
     showToast(t(language, 'toastMovementRecorded'));
   };
 
@@ -365,7 +366,9 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
         if (!q) return true;
         return (
           o.orderCode.toLowerCase().includes(q) ||
-          o.customerName.toLowerCase().includes(q)
+          o.customerName.toLowerCase().includes(q) ||
+          String(o.tableNumber).includes(q) ||
+          `stol ${o.tableNumber}`.includes(q)
         );
       })
       .sort((a, b) => b.occurredAtMs - a.occurredAtMs);
@@ -482,6 +485,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                     <Area
                       type="monotone"
                       dataKey="revenue"
+                      name={t(language, 'revenueLabel')}
                       stroke="#0D6E52"
                       fill="#0D6E52"
                       fillOpacity={0.14}
@@ -1190,29 +1194,33 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
               </h3>
             </div>
             <div className="md:hidden divide-y divide-slate-100">
-              {inventoryMovements.slice(0, 15).map((m) => (
-                <div key={m.id} className="p-3.5 flex items-start justify-between gap-3 text-xs">
-                  <div className="min-w-0">
-                    <p className="font-semibold text-slate-900 truncate">{m.itemName}</p>
-                    <p className="text-slate-600 truncate mt-0.5">
-                      <span className="font-medium">
-                        {getInventoryMovementTypeLabel(m.type, language)}
-                      </span>{' '}
-                      · {m.reason}
-                    </p>
-                    <p className="font-mono text-[11px] text-slate-400 mt-0.5 tabular-nums">
-                      {new Date(m.occurredAtMs).toLocaleString()}
-                    </p>
+              {inventoryMovements.slice(0, 15).map((m) => {
+                const invItem = inventory.find((iv) => iv.id === m.inventoryId);
+                const localizedName = invItem ? getInventoryName(invItem, language) : m.itemName;
+                return (
+                  <div key={m.id} className="p-3.5 flex items-start justify-between gap-3 text-xs">
+                    <div className="min-w-0">
+                      <p className="font-semibold text-slate-900 truncate">{localizedName}</p>
+                      <p className="text-slate-600 truncate mt-0.5">
+                        <span className="font-medium">
+                          {getInventoryMovementTypeLabel(m.type, language)}
+                        </span>{' '}
+                        · {m.reason}
+                      </p>
+                      <p className="font-mono text-[11px] text-slate-400 mt-0.5 tabular-nums">
+                        {new Date(m.occurredAtMs).toLocaleString()}
+                      </p>
+                    </div>
+                    <span
+                      className={`font-mono font-bold tabular-nums shrink-0 ${
+                        m.quantityDelta >= 0 ? 'text-emerald-800' : 'text-rose-700'
+                      }`}
+                    >
+                      {m.quantityDelta >= 0 ? `+${m.quantityDelta}` : m.quantityDelta}
+                    </span>
                   </div>
-                  <span
-                    className={`font-mono font-bold tabular-nums shrink-0 ${
-                      m.quantityDelta >= 0 ? 'text-emerald-800' : 'text-rose-700'
-                    }`}
-                  >
-                    {m.quantityDelta >= 0 ? `+${m.quantityDelta}` : m.quantityDelta}
-                  </span>
-                </div>
-              ))}
+                );
+              })}
             </div>
             <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left text-xs">
@@ -1226,25 +1234,29 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {inventoryMovements.slice(0, 15).map((m) => (
-                    <tr key={m.id}>
-                      <td className="px-4 py-2.5 font-mono text-slate-500 tabular-nums">
-                        {new Date(m.occurredAtMs).toLocaleString()}
-                      </td>
-                      <td className="px-4 py-2.5 font-semibold text-slate-900">{m.itemName}</td>
-                      <td className="px-4 py-2.5">
-                        {getInventoryMovementTypeLabel(m.type, language)}
-                      </td>
-                      <td
-                        className={`px-4 py-2.5 text-right font-mono font-bold tabular-nums ${
-                          m.quantityDelta >= 0 ? 'text-emerald-800' : 'text-rose-700'
-                        }`}
-                      >
-                        {m.quantityDelta >= 0 ? `+${m.quantityDelta}` : m.quantityDelta}
-                      </td>
-                      <td className="px-4 py-2.5 text-slate-600">{m.reason}</td>
-                    </tr>
-                  ))}
+                  {inventoryMovements.slice(0, 15).map((m) => {
+                    const invItem = inventory.find((iv) => iv.id === m.inventoryId);
+                    const localizedName = invItem ? getInventoryName(invItem, language) : m.itemName;
+                    return (
+                      <tr key={m.id}>
+                        <td className="px-4 py-2.5 font-mono text-slate-500 tabular-nums">
+                          {new Date(m.occurredAtMs).toLocaleString()}
+                        </td>
+                        <td className="px-4 py-2.5 font-semibold text-slate-900">{localizedName}</td>
+                        <td className="px-4 py-2.5">
+                          {getInventoryMovementTypeLabel(m.type, language)}
+                        </td>
+                        <td
+                          className={`px-4 py-2.5 text-right font-mono font-bold tabular-nums ${
+                            m.quantityDelta >= 0 ? 'text-emerald-800' : 'text-rose-700'
+                          }`}
+                        >
+                          {m.quantityDelta >= 0 ? `+${m.quantityDelta}` : m.quantityDelta}
+                        </td>
+                        <td className="px-4 py-2.5 text-slate-600">{m.reason}</td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -1609,14 +1621,14 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
               <h3 className="font-display text-sm font-bold text-slate-900 mb-3">
                 {t(language, 'bestSellingDishesChart')}
               </h3>
-              <div className="h-56 sm:h-64 min-w-0">
+              <div className="h-64 sm:h-72 min-w-0">
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={bestSellers} layout="vertical">
+                  <BarChart data={bestSellers} layout="vertical" margin={{ left: 4, right: 12 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
                     <XAxis type="number" tick={{ fontSize: 11 }} />
-                    <YAxis type="category" dataKey="name" width={105} tick={{ fontSize: 10 }} />
+                    <YAxis type="category" dataKey="name" width={145} tick={{ fontSize: 10 }} />
                     <Tooltip />
-                    <Bar dataKey="quantity" fill="#0D6E52" radius={[0, 4, 4, 0]} />
+                    <Bar dataKey="quantity" name={t(language, 'soldLabel')} fill="#0D6E52" radius={[0, 4, 4, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -1633,7 +1645,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                       <XAxis dataKey="hour" tick={{ fontSize: 9 }} />
                       <YAxis tick={{ fontSize: 10 }} width={28} />
                       <Tooltip />
-                      <Bar dataKey="orders" fill="#D97706" radius={[3, 3, 0, 0]} />
+                      <Bar dataKey="orders" name={t(language, 'nav_orders')} fill="#D97706" radius={[3, 3, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
@@ -1677,11 +1689,17 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                 </ul>
                 <ul className="divide-y divide-slate-100 text-xs">
                   {invConsumption.map((iv, idx) => (
-                    <li key={idx} className="py-2 flex justify-between">
+                    <li key={idx} className="py-2 flex justify-between gap-2">
                       <span className="font-medium text-slate-800 truncate">{iv.item}</span>
-                      <span className="font-mono text-rose-700 font-semibold tabular-nums">
-                        -{iv.consumed}
-                      </span>
+                      {iv.consumed > 0 ? (
+                        <span className="font-mono text-rose-700 font-semibold tabular-nums shrink-0">
+                          -{iv.consumed}
+                        </span>
+                      ) : (
+                        <span className="font-mono text-emerald-800 font-semibold tabular-nums shrink-0">
+                          +{iv.restocked}
+                        </span>
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -1751,12 +1769,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                   {t(language, 'stripeReadinessTitle')}
                 </p>
                 <p className="mt-1 break-words">
-                  {t(language, 'stripeReadinessPrefix')}{' '}
-                  <strong className="uppercase">{restaurant.paymentProviderMode}</strong>.{' '}
-                  {t(language, 'stripeReadinessBody')}{' '}
-                  <code className="font-mono break-all">VITE_STRIPE_PUBLISHABLE_KEY</code>{' '}
-                  {t(language, 'stripeReadinessBodyAnd')}{' '}
-                  <code className="font-mono break-all">/api/create-checkout-session</code>.
+                  {t(language, 'paymentConfigSummary')}
                 </p>
               </div>
             </div>
@@ -2228,7 +2241,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                   <option value="g">g</option>
                   <option value="l">l</option>
                   <option value="ml">ml</option>
-                  <option value="pcs">pcs</option>
+                  <option value="pcs">{t(language, 'unit_pcs')}</option>
                 </select>
               </div>
               <div>
