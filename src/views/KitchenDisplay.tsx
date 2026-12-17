@@ -10,9 +10,9 @@ import {
   VolumeX,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { getDishName, t } from '../i18n/translations';
+import { getAllergenLabel, getDishName, getInventoryName, t, tf } from '../i18n/translations';
 import { playKitchenChime } from '../lib/soundAlert';
-import { Order, OrderStatus } from '../types/models';
+import { Order } from '../types/models';
 import { OrderStatusBadge } from '../components/StatusBadge';
 
 interface KitchenDisplayProps {
@@ -76,9 +76,9 @@ export const KitchenDisplay: React.FC<KitchenDisplayProps> = ({ activeTab }) => 
       order.id,
       'accepted',
       eta,
-      `Accepted by kitchen · Est. ${eta} min`
+      `Prihvaćeno u kuhinji · ${eta} min`
     );
-    showToast(`${order.orderCode} accepted (${eta} min ETA).`);
+    showToast(tf(language, 'toastOrderAcceptedEta', { code: order.orderCode, eta }));
   };
 
   const handleStartPrep = async (order: Order) => {
@@ -87,9 +87,9 @@ export const KitchenDisplay: React.FC<KitchenDisplayProps> = ({ activeTab }) => 
       order.id,
       'preparing',
       eta,
-      'Preparation started (ingredients deducted)'
+      'Priprema započeta'
     );
-    showToast(`${order.orderCode} now preparing.`);
+    showToast(tf(language, 'toastOrderPreparing', { code: order.orderCode }));
   };
 
   const handleMarkReady = async (order: Order) => {
@@ -97,21 +97,26 @@ export const KitchenDisplay: React.FC<KitchenDisplayProps> = ({ activeTab }) => 
       order.id,
       'ready',
       order.estimatedPrepMinutes,
-      'Ready for waiter pickup'
+      'Spremno za konobara'
     );
-    showToast(`${order.orderCode} ready — Waiter notified!`);
+    showToast(tf(language, 'toastOrderReadyWaiter', { code: order.orderCode }));
   };
 
   // Quick stock consumption in KDS Stock tab
   const [consumeId, setConsumeId] = useState<string>(inventory[0]?.id || '');
   const [consumeQty, setConsumeQty] = useState<number>(1);
-  const [consumeReason, setConsumeReason] = useState<string>('Kitchen prep batch');
+  const [consumeReason, setConsumeReason] = useState<string>('');
 
   const handleKitchenConsume = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!consumeId || consumeQty <= 0) return;
-    await recordInventoryMovement(consumeId, 'consumed', consumeQty, consumeReason);
-    showToast('Ingredient stock updated.');
+    await recordInventoryMovement(
+      consumeId,
+      'consumed',
+      consumeQty,
+      consumeReason.trim() || t(language, 'kitchenPrepBatchPlaceholder')
+    );
+    showToast(t(language, 'toastStockUpdated'));
   };
 
   return (
@@ -127,10 +132,11 @@ export const KitchenDisplay: React.FC<KitchenDisplayProps> = ({ activeTab }) => 
                 </div>
                 <div className="min-w-0">
                   <h2 className="font-display text-base sm:text-lg font-bold text-slate-900 truncate">
-                    Kitchen Display System (KDS)
+                    {t(language, 'kdsTitle')}
                   </h2>
                   <p className="text-xs text-slate-500 font-mono tabular-nums truncate">
-                    {kdsOrders.length} active · {newOrdersCount} awaiting
+                    {kdsOrders.length} {t(language, 'kdsActiveCount')} · {newOrdersCount}{' '}
+                    {t(language, 'kdsAwaitingCount')}
                   </p>
                 </div>
               </div>
@@ -152,7 +158,7 @@ export const KitchenDisplay: React.FC<KitchenDisplayProps> = ({ activeTab }) => 
             <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
               {(
                 [
-                  { id: 'active', label: 'All Active' },
+                  { id: 'active', label: t(language, 'kdsAllActive') },
                   { id: 'new', label: t(language, 'status_new') },
                   { id: 'accepted', label: t(language, 'status_accepted') },
                   { id: 'preparing', label: t(language, 'status_preparing') },
@@ -197,10 +203,10 @@ export const KitchenDisplay: React.FC<KitchenDisplayProps> = ({ activeTab }) => 
             <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center">
               <CheckCircle2 className="mx-auto h-10 w-10 text-emerald-600" />
               <p className="mt-3 font-display text-base font-semibold text-slate-900">
-                All kitchen tickets cleared
+                {t(language, 'kdsAllCleared')}
               </p>
               <p className="mt-1 text-xs text-slate-500">
-                New orders from customers and waiters appear here automatically.
+                {t(language, 'kdsEmptySub')}
               </p>
             </div>
           ) : (
@@ -236,8 +242,8 @@ export const KitchenDisplay: React.FC<KitchenDisplayProps> = ({ activeTab }) => 
                             </span>
                             <span className="rounded-md bg-slate-900 px-2 py-0.5 text-xs font-semibold text-white whitespace-nowrap">
                               {order.orderType === 'dine_in'
-                                ? `Table ${order.tableNumber}`
-                                : 'Takeaway'}
+                                ? `${t(language, 'tableLabel')} ${order.tableNumber}`
+                                : t(language, 'takeaway')}
                             </span>
                           </div>
                           <p className="text-[11px] text-slate-500 mt-0.5 truncate">
@@ -257,7 +263,7 @@ export const KitchenDisplay: React.FC<KitchenDisplayProps> = ({ activeTab }) => 
                             }`}
                           >
                             <Clock className="h-3 w-3" />
-                            {elapsedMin}m elapsed
+                            {elapsedMin} {t(language, 'minutes')} {t(language, 'elapsedLabel')}
                           </span>
                         </div>
                       </div>
@@ -293,12 +299,15 @@ export const KitchenDisplay: React.FC<KitchenDisplayProps> = ({ activeTab }) => 
                                   </p>
                                   {it.notes && (
                                     <p className="text-xs font-medium text-amber-800 mt-0.5">
-                                      Mod: {it.notes}
+                                      {t(language, 'modPrefix')} {it.notes}
                                     </p>
                                   )}
                                   {it.allergies.length > 0 && (
                                     <p className="text-xs font-semibold text-rose-700 mt-0.5">
-                                      Allergy: {it.allergies.join(', ')}
+                                      {t(language, 'allergyColon')}{' '}
+                                      {it.allergies
+                                        .map((a) => getAllergenLabel(a, language))
+                                        .join(', ')}
                                     </p>
                                   )}
                                 </div>
@@ -309,7 +318,7 @@ export const KitchenDisplay: React.FC<KitchenDisplayProps> = ({ activeTab }) => 
 
                         {order.specialInstructions && (
                           <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-950">
-                            Kitchen Note: {order.specialInstructions}
+                            {t(language, 'kitchenNotePrefix')} {order.specialInstructions}
                           </div>
                         )}
                       </div>
@@ -392,7 +401,7 @@ export const KitchenDisplay: React.FC<KitchenDisplayProps> = ({ activeTab }) => 
 
                       {order.status === 'ready' && (
                         <div className="text-center text-xs font-semibold text-emerald-800 py-2">
-                          Waiting for waiter pickup (ETA {order.estimatedPrepMinutes} min)
+                          {tf(language, 'waitingWaiterPickup', { eta: order.estimatedPrepMinutes })}
                         </div>
                       )}
                     </div>
@@ -419,7 +428,7 @@ export const KitchenDisplay: React.FC<KitchenDisplayProps> = ({ activeTab }) => 
             </div>
             <div>
               <label className="block text-xs font-medium text-slate-600 mb-1">
-                Ingredient
+                {t(language, 'ingredientLabel')}
               </label>
               <select
                 value={consumeId}
@@ -428,14 +437,14 @@ export const KitchenDisplay: React.FC<KitchenDisplayProps> = ({ activeTab }) => 
               >
                 {inventory.map((inv) => (
                   <option key={inv.id} value={inv.id}>
-                    {inv.nameEn} ({inv.currentStock} {inv.unit})
+                    {getInventoryName(inv, language)} ({inv.currentStock} {inv.unit})
                   </option>
                 ))}
               </select>
             </div>
             <div>
               <label className="block text-xs font-medium text-slate-600 mb-1">
-                Consumed Quantity
+                {t(language, 'consumedQuantityLabel')}
               </label>
               <input
                 type="number"
@@ -449,13 +458,13 @@ export const KitchenDisplay: React.FC<KitchenDisplayProps> = ({ activeTab }) => 
             </div>
             <div>
               <label className="block text-xs font-medium text-slate-600 mb-1">
-                Reason
+                {t(language, 'reasonLabel')}
               </label>
               <input
                 type="text"
-                required
                 value={consumeReason}
                 onChange={(e) => setConsumeReason(e.target.value)}
+                placeholder={t(language, 'kitchenPrepBatchPlaceholder')}
                 className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm min-h-[44px]"
               />
             </div>
@@ -463,14 +472,14 @@ export const KitchenDisplay: React.FC<KitchenDisplayProps> = ({ activeTab }) => 
               type="submit"
               className="w-full rounded-xl bg-slate-900 py-3 text-sm font-semibold text-white hover:bg-slate-800 min-h-[44px] cursor-pointer"
             >
-              Record Usage
+              {t(language, 'recordUsageBtn')}
             </button>
           </form>
 
           <div className="lg:col-span-8 rounded-2xl border border-slate-200 bg-white overflow-hidden">
             <div className="border-b border-slate-200 px-5 py-4">
               <h3 className="font-display text-lg font-bold text-slate-900">
-                Kitchen Inventory Levels
+                {t(language, 'kitchenInventoryLevels')}
               </h3>
             </div>
             {/* Mobile Stock Cards */}
@@ -480,9 +489,11 @@ export const KitchenDisplay: React.FC<KitchenDisplayProps> = ({ activeTab }) => 
                 return (
                   <div key={inv.id} className="p-4 flex items-center justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="text-sm font-semibold text-slate-900 truncate">{inv.nameEn}</p>
+                      <p className="text-sm font-semibold text-slate-900 truncate">
+                        {getInventoryName(inv, language)}
+                      </p>
                       <p className="font-mono text-xs text-slate-500 tabular-nums mt-0.5">
-                        Min: {inv.minThreshold} {inv.unit}
+                        {t(language, 'minPrefix')} {inv.minThreshold} {inv.unit}
                       </p>
                     </div>
                     <div className="text-right shrink-0">
@@ -491,10 +502,12 @@ export const KitchenDisplay: React.FC<KitchenDisplayProps> = ({ activeTab }) => 
                       </p>
                       {isLow ? (
                         <span className="inline-flex items-center gap-1 text-xs font-semibold text-rose-700">
-                          <AlertTriangle className="h-3 w-3" /> Low
+                          <AlertTriangle className="h-3 w-3" /> {t(language, 'lowBadge')}
                         </span>
                       ) : (
-                        <span className="text-xs font-medium text-emerald-800">Healthy</span>
+                        <span className="text-xs font-medium text-emerald-800">
+                          {t(language, 'healthyBadge')}
+                        </span>
                       )}
                     </div>
                   </div>
@@ -506,10 +519,10 @@ export const KitchenDisplay: React.FC<KitchenDisplayProps> = ({ activeTab }) => 
               <table className="w-full text-left text-sm">
                 <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600">
                   <tr>
-                    <th className="px-4 py-3">Ingredient</th>
-                    <th className="px-4 py-3 text-right">Stock</th>
-                    <th className="px-4 py-3 text-right">Threshold</th>
-                    <th className="px-4 py-3">Status</th>
+                    <th className="px-4 py-3">{t(language, 'ingredientLabel')}</th>
+                    <th className="px-4 py-3 text-right">{t(language, 'colStock')}</th>
+                    <th className="px-4 py-3 text-right">{t(language, 'colThreshold')}</th>
+                    <th className="px-4 py-3">{t(language, 'colStatus')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -518,7 +531,7 @@ export const KitchenDisplay: React.FC<KitchenDisplayProps> = ({ activeTab }) => 
                     return (
                       <tr key={inv.id}>
                         <td className="px-4 py-3 font-medium text-slate-900">
-                          {inv.nameEn}
+                          {getInventoryName(inv, language)}
                         </td>
                         <td className="px-4 py-3 text-right font-mono text-xs font-bold tabular-nums">
                           {inv.currentStock} {inv.unit}
@@ -529,11 +542,11 @@ export const KitchenDisplay: React.FC<KitchenDisplayProps> = ({ activeTab }) => 
                         <td className="px-4 py-3">
                           {isLow ? (
                             <span className="inline-flex items-center gap-1 rounded-md border border-rose-200 bg-rose-50 px-2 py-0.5 text-xs font-semibold text-rose-800">
-                              <AlertTriangle className="h-3 w-3" /> Low Stock
+                              <AlertTriangle className="h-3 w-3" /> {t(language, 'lowStockBadge')}
                             </span>
                           ) : (
                             <span className="text-xs font-medium text-emerald-800">
-                              Healthy
+                              {t(language, 'healthyBadge')}
                             </span>
                           )}
                         </td>

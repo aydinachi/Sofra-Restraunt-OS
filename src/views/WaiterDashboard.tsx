@@ -14,10 +14,14 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import {
+  getAllergenLabel,
   getCategoryName,
   getDishName,
   getPaymentMethodLabel,
+  getTableStatusLabel,
+  getTableZoneLabel,
   t,
+  tf,
 } from '../i18n/translations';
 import { formatBam, roundBam } from '../lib/validation';
 import { Order, OrderItem, OrderType } from '../types/models';
@@ -56,7 +60,7 @@ export const WaiterDashboard: React.FC<WaiterDashboardProps> = ({
   // POS builder state
   const [posOrderType, setPosOrderType] = useState<OrderType>('dine_in');
   const [posTableId, setPosTableId] = useState<string>(tables[0]?.id || 'tbl_1');
-  const [posGuestName, setPosGuestName] = useState<string>('Walk-in Guest');
+  const [posGuestName, setPosGuestName] = useState<string>('');
   const [posCategory, setPosCategory] = useState<string>('all');
   const [posStudentPricing, setPosStudentPricing] = useState<boolean>(false);
   const [posItems, setPosItems] = useState<OrderItem[]>([]);
@@ -156,7 +160,7 @@ export const WaiterDashboard: React.FC<WaiterDashboardProps> = ({
     try {
       const tbl = tables.find((x) => x.id === posTableId);
       const created = await placeOrder({
-        customerName: posGuestName || 'Table Guest',
+        customerName: posGuestName.trim() || t(language, 'walkInGuest'),
         orderType: posOrderType,
         tableId: posOrderType === 'dine_in' ? tbl?.id || 'tbl_1' : '',
         tableNumber: posOrderType === 'dine_in' ? tbl?.number || 1 : 0,
@@ -172,7 +176,7 @@ export const WaiterDashboard: React.FC<WaiterDashboardProps> = ({
       setPosItems([]);
       setPosAllergies('');
       setPosInstructions('');
-      showToast(`${created.orderCode} dispatched to Kitchen Display.`);
+      showToast(tf(language, 'toastDispatchedKitchen', { code: created.orderCode }));
       onSelectTab('orders');
     } finally {
       setPosSubmitting(false);
@@ -194,7 +198,7 @@ export const WaiterDashboard: React.FC<WaiterDashboardProps> = ({
       editInstructions,
       editAllergies
     );
-    showToast(`${editingOrder.orderCode} updated.`);
+    showToast(tf(language, 'toastOrderUpdated', { code: editingOrder.orderCode }));
     setEditingOrder(null);
   };
 
@@ -207,14 +211,16 @@ export const WaiterDashboard: React.FC<WaiterDashboardProps> = ({
             <BellRing className="h-5 w-5 text-emerald-800 shrink-0" />
             <div>
               <p className="text-sm font-bold text-emerald-950">
-                {readyOrders.length} order(s) ready at kitchen pass
+                {tf(language, 'readyPassBanner', { count: readyOrders.length })}
               </p>
               <p className="text-xs text-emerald-800">
                 {readyOrders
                   .map(
                     (o) =>
                       `${o.orderCode} (${
-                        o.orderType === 'dine_in' ? `Table ${o.tableNumber}` : 'Takeaway'
+                        o.orderType === 'dine_in'
+                          ? `${t(language, 'tableLabel')} ${o.tableNumber}`
+                          : t(language, 'takeaway')
                       })`
                   )
                   .join(' · ')}
@@ -226,7 +232,7 @@ export const WaiterDashboard: React.FC<WaiterDashboardProps> = ({
             onClick={() => onSelectTab('orders')}
             className="rounded-xl bg-emerald-800 px-4 py-2.5 text-xs font-semibold text-white hover:bg-emerald-900 min-h-[44px] cursor-pointer shrink-0"
           >
-            Serve Now
+            {t(language, 'serveNow')}
           </button>
         </div>
       )}
@@ -236,7 +242,7 @@ export const WaiterDashboard: React.FC<WaiterDashboardProps> = ({
         <div className="space-y-6">
           <div className="flex items-center justify-between">
             <h2 className="font-display text-xl font-bold text-slate-900">
-              Floor &amp; Table Overview
+              {t(language, 'floorTableOverview')}
             </h2>
             <button
               type="button"
@@ -275,7 +281,9 @@ export const WaiterDashboard: React.FC<WaiterDashboardProps> = ({
                         {tbl.capacity}p
                       </span>
                     </div>
-                    <p className="text-xs text-slate-500 mt-0.5 truncate">{tbl.zone}</p>
+                    <p className="text-xs text-slate-500 mt-0.5 truncate">
+                      {getTableZoneLabel(tbl.zone, language)}
+                    </p>
 
                     <div className="mt-3">
                       {tableOrder ? (
@@ -291,8 +299,8 @@ export const WaiterDashboard: React.FC<WaiterDashboardProps> = ({
                           </p>
                         </div>
                       ) : (
-                        <span className="text-xs font-medium text-slate-600 capitalize">
-                          {tbl.status}
+                        <span className="text-xs font-medium text-slate-600">
+                          {getTableStatusLabel(tbl.status, language)}
                         </span>
                       )}
                     </div>
@@ -308,7 +316,7 @@ export const WaiterDashboard: React.FC<WaiterDashboardProps> = ({
                       }}
                       className="flex-1 rounded-xl bg-slate-900 py-2.5 text-xs font-semibold text-white hover:bg-slate-800 min-h-[44px] cursor-pointer"
                     >
-                      New Order
+                      {t(language, 'newOrderBtn')}
                     </button>
                     {tbl.status !== 'available' && !tableOrder && (
                       <button
@@ -316,7 +324,7 @@ export const WaiterDashboard: React.FC<WaiterDashboardProps> = ({
                         onClick={() => updateTableStatus(tbl.id, 'available', '')}
                         className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 min-h-[44px] cursor-pointer"
                       >
-                        Free
+                        {t(language, 'freeTableBtn')}
                       </button>
                     )}
                   </div>
@@ -328,7 +336,7 @@ export const WaiterDashboard: React.FC<WaiterDashboardProps> = ({
           {/* Upcoming Reservations for Waiter */}
           <section className="space-y-3">
             <h3 className="font-display text-lg font-bold text-slate-900">
-              Table Reservations
+              {t(language, 'tableReservations')}
             </h3>
             <div className="rounded-2xl border border-slate-200 bg-white divide-y divide-slate-100">
               {reservations.map((r) => (
@@ -344,7 +352,8 @@ export const WaiterDashboard: React.FC<WaiterDashboardProps> = ({
                       <ReservationStatusBadge status={r.status} lang={language} />
                     </div>
                     <p className="mt-1 text-xs text-slate-500 font-mono tabular-nums">
-                      {r.date} · {r.timeSlot} · {r.partySize} guests · Table {r.tableNumber}
+                      {r.date} · {r.timeSlot} · {r.partySize} {t(language, 'guestsLabel')} ·{' '}
+                      {t(language, 'tableLabel')} {r.tableNumber}
                     </p>
                     {r.notes && <p className="mt-1 text-xs text-slate-600">{r.notes}</p>}
                   </div>
@@ -355,7 +364,7 @@ export const WaiterDashboard: React.FC<WaiterDashboardProps> = ({
                         onClick={() => updateReservationStatus(r.id, 'confirmed')}
                         className="rounded-xl border border-emerald-700 px-3 py-2 text-xs font-semibold text-emerald-800 hover:bg-emerald-50 min-h-[44px] cursor-pointer"
                       >
-                        Confirm
+                        {t(language, 'confirmBtn')}
                       </button>
                     )}
                     {(r.status === 'confirmed' || r.status === 'pending') && (
@@ -367,7 +376,7 @@ export const WaiterDashboard: React.FC<WaiterDashboardProps> = ({
                         }}
                         className="rounded-xl bg-emerald-800 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-900 min-h-[44px] cursor-pointer"
                       >
-                        Seat Guests
+                        {t(language, 'seatGuestsBtn')}
                       </button>
                     )}
                   </div>
@@ -403,7 +412,7 @@ export const WaiterDashboard: React.FC<WaiterDashboardProps> = ({
                   : 'text-slate-600'
               }`}
             >
-              Ticket ({posItems.reduce((a, b) => a + b.quantity, 0)} · {formatBam(posTotal)})
+              {t(language, 'ticketLabel')} ({posItems.reduce((a, b) => a + b.quantity, 0)} · {formatBam(posTotal)})
             </button>
           </div>
 
@@ -423,7 +432,7 @@ export const WaiterDashboard: React.FC<WaiterDashboardProps> = ({
                     : 'border-slate-200 bg-white text-slate-700'
                 }`}
               >
-                {posStudentPricing ? 'Student Pricing ON' : 'Standard Pricing'}
+                {posStudentPricing ? t(language, 'studentPricingOn') : t(language, 'standardPricing')}
               </button>
             </div>
 
@@ -483,8 +492,10 @@ export const WaiterDashboard: React.FC<WaiterDashboardProps> = ({
                       <div className="mt-2 flex items-center justify-between text-xs text-slate-500">
                         <span className="truncate">
                           {dish.allergens.length > 0
-                            ? `Allergens: ${dish.allergens.join(', ')}`
-                            : 'No major allergens'}
+                            ? `${t(language, 'allergensLabel')}: ${dish.allergens
+                                .map((a) => getAllergenLabel(a, language))
+                                .join(', ')}`
+                            : t(language, 'noMajorAllergens')}
                         </span>
                         <Plus className="h-4 w-4 text-emerald-800 shrink-0" />
                       </div>
@@ -502,7 +513,7 @@ export const WaiterDashboard: React.FC<WaiterDashboardProps> = ({
             }`}
           >
             <h3 className="font-display text-lg font-bold text-slate-900">
-              Current Ticket
+              {t(language, 'currentTicket')}
             </h3>
 
             <div className="grid grid-cols-2 gap-2">
@@ -535,7 +546,7 @@ export const WaiterDashboard: React.FC<WaiterDashboardProps> = ({
                   >
                     {tables.map((tbl) => (
                       <option key={tbl.id} value={tbl.id}>
-                        {tbl.label} ({tbl.zone})
+                        {tbl.label} ({getTableZoneLabel(tbl.zone, language)})
                       </option>
                     ))}
                   </select>
@@ -549,6 +560,7 @@ export const WaiterDashboard: React.FC<WaiterDashboardProps> = ({
                   type="text"
                   value={posGuestName}
                   onChange={(e) => setPosGuestName(e.target.value)}
+                  placeholder={t(language, 'walkInGuest')}
                   className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm min-h-[44px]"
                 />
               </div>
@@ -556,7 +568,7 @@ export const WaiterDashboard: React.FC<WaiterDashboardProps> = ({
 
             {posItems.length === 0 ? (
               <div className="rounded-xl border border-dashed border-slate-200 p-6 text-center text-xs text-slate-500">
-                Tap dishes on the left to add them to this ticket.
+                {t(language, 'tapDishesHint')}
               </div>
             ) : (
               <ul className="divide-y divide-slate-100 max-h-60 overflow-y-auto">
@@ -567,7 +579,7 @@ export const WaiterDashboard: React.FC<WaiterDashboardProps> = ({
                         {getDishName(it, language)}
                       </p>
                       <p className="font-mono text-xs text-slate-500 tabular-nums">
-                        {formatBam(it.unitPriceBam)} each
+                        {formatBam(it.unitPriceBam)} / {t(language, 'eachLabel')}
                       </p>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
@@ -596,13 +608,13 @@ export const WaiterDashboard: React.FC<WaiterDashboardProps> = ({
 
             <div>
               <label className="block text-xs font-semibold text-rose-800 mb-1">
-                Allergy Warnings (Highlighted in Kitchen)
+                {t(language, 'allergyWarningsKitchen')}
               </label>
               <input
                 type="text"
                 value={posAllergies}
                 onChange={(e) => setPosAllergies(e.target.value)}
-                placeholder="e.g. Nut allergy, no dairy..."
+                placeholder={t(language, 'allergyWarningsPlaceholder')}
                 className="w-full rounded-xl border border-rose-200 bg-rose-50/40 px-3 py-2 text-sm min-h-[44px]"
               />
             </div>
@@ -615,7 +627,7 @@ export const WaiterDashboard: React.FC<WaiterDashboardProps> = ({
                 type="text"
                 value={posInstructions}
                 onChange={(e) => setPosInstructions(e.target.value)}
-                placeholder="Extra somun, serve starters first..."
+                placeholder={t(language, 'posInstructionsPlaceholder')}
                 className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm min-h-[44px]"
               />
             </div>
@@ -649,7 +661,7 @@ export const WaiterDashboard: React.FC<WaiterDashboardProps> = ({
                 className="w-full flex items-center justify-between rounded-2xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white shadow-xl min-h-[48px] cursor-pointer"
               >
                 <span>
-                  Current Ticket ({posItems.reduce((a, b) => a + b.quantity, 0)})
+                  {t(language, 'currentTicket')} ({posItems.reduce((a, b) => a + b.quantity, 0)})
                 </span>
                 <span className="font-mono font-bold text-emerald-300 tabular-nums">
                   {formatBam(posTotal)} →
@@ -665,7 +677,7 @@ export const WaiterDashboard: React.FC<WaiterDashboardProps> = ({
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="font-display text-xl font-bold text-slate-900">
-              Active Orders ({activeOrders.length})
+              {t(language, 'activeOrdersTitle')} ({activeOrders.length})
             </h2>
             <button
               type="button"
@@ -745,7 +757,7 @@ export const WaiterDashboard: React.FC<WaiterDashboardProps> = ({
 
                     {order.specialInstructions && (
                       <p className="text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
-                        Note: {order.specialInstructions}
+                        {t(language, 'notePrefix')} {order.specialInstructions}
                       </p>
                     )}
 
@@ -753,8 +765,8 @@ export const WaiterDashboard: React.FC<WaiterDashboardProps> = ({
                       <span className="flex items-center gap-1">
                         <Clock className="h-3.5 w-3.5" />
                         {order.estimatedPrepMinutes > 0
-                          ? `ETA: ${order.estimatedPrepMinutes} min`
-                          : 'Awaiting kitchen ETA'}
+                          ? `${t(language, 'etaPrefix')} ${order.estimatedPrepMinutes} ${t(language, 'minutes')}`
+                          : t(language, 'awaitingKitchenEta')}
                       </span>
                       <span className="font-mono text-sm font-bold text-slate-900 tabular-nums">
                         {formatBam(order.totalBam)}
@@ -771,7 +783,7 @@ export const WaiterDashboard: React.FC<WaiterDashboardProps> = ({
                         className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 min-h-[44px] cursor-pointer"
                       >
                         <Edit3 className="h-3.5 w-3.5" />
-                        <span>Modify</span>
+                        <span>{t(language, 'modifyBtn')}</span>
                       </button>
                     )}
 
@@ -826,7 +838,7 @@ export const WaiterDashboard: React.FC<WaiterDashboardProps> = ({
               type="text"
               value={historySearch}
               onChange={(e) => setHistorySearch(e.target.value)}
-              placeholder="Search order ID, guest, or table..."
+              placeholder={t(language, 'searchOrderGuestTable')}
               className="w-full sm:w-72 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm min-h-[44px]"
             />
           </div>
@@ -845,8 +857,10 @@ export const WaiterDashboard: React.FC<WaiterDashboardProps> = ({
                   <OrderStatusBadge status={o.status} lang={language} />
                 </div>
                 <p className="text-xs text-slate-600">
-                  {o.orderType === 'dine_in' ? `Table ${o.tableNumber}` : 'Takeaway'} ·{' '}
-                  {o.customerName}
+                  {o.orderType === 'dine_in'
+                    ? `${t(language, 'tableLabel')} ${o.tableNumber}`
+                    : t(language, 'takeaway')}{' '}
+                  · {o.customerName}
                 </p>
                 <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-xs">
                   <span className="text-slate-500">
@@ -864,11 +878,11 @@ export const WaiterDashboard: React.FC<WaiterDashboardProps> = ({
             <table className="w-full text-left text-sm">
               <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600">
                 <tr>
-                  <th className="px-4 py-3">Order ID</th>
-                  <th className="px-4 py-3">Table / Guest</th>
-                  <th className="px-4 py-3">Payment</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3 text-right">Total</th>
+                  <th className="px-4 py-3">{t(language, 'colOrderId')}</th>
+                  <th className="px-4 py-3">{t(language, 'colTableGuest')}</th>
+                  <th className="px-4 py-3">{t(language, 'colPayment')}</th>
+                  <th className="px-4 py-3">{t(language, 'colStatus')}</th>
+                  <th className="px-4 py-3 text-right">{t(language, 'colTotal')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -878,8 +892,10 @@ export const WaiterDashboard: React.FC<WaiterDashboardProps> = ({
                       {o.orderCode}
                     </td>
                     <td className="px-4 py-3 text-xs text-slate-700">
-                      {o.orderType === 'dine_in' ? `Table ${o.tableNumber}` : 'Takeaway'} ·{' '}
-                      {o.customerName}
+                      {o.orderType === 'dine_in'
+                        ? `${t(language, 'tableLabel')} ${o.tableNumber}`
+                        : t(language, 'takeaway')}{' '}
+                      · {o.customerName}
                     </td>
                     <td className="px-4 py-3 text-xs text-slate-600">
                       {getPaymentMethodLabel(o.paymentMethod, language)}
@@ -905,7 +921,7 @@ export const WaiterDashboard: React.FC<WaiterDashboardProps> = ({
             <div className="w-10 h-1 rounded-full bg-slate-200 mx-auto sm:hidden" />
             <div className="flex items-center justify-between">
               <h3 className="font-display text-lg font-bold text-slate-900">
-                Modify {editingOrder.orderCode}
+                {t(language, 'modifyOrderTitle')} {editingOrder.orderCode}
               </h3>
               <button
                 type="button"
@@ -961,7 +977,7 @@ export const WaiterDashboard: React.FC<WaiterDashboardProps> = ({
 
             <div>
               <label className="block text-xs font-semibold text-rose-800 mb-1">
-                Allergy Warnings
+                {t(language, 'allergyWarningsLabel')}
               </label>
               <input
                 type="text"
@@ -973,7 +989,7 @@ export const WaiterDashboard: React.FC<WaiterDashboardProps> = ({
 
             <div>
               <label className="block text-xs font-medium text-slate-600 mb-1">
-                Special Instructions
+                {t(language, 'specialInstructions')}
               </label>
               <input
                 type="text"

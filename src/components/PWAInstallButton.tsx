@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { Download } from 'lucide-react';
+import { useApp } from '../context/AppContext';
+import { t } from '../i18n/translations';
 import { usePWAInstall } from '../hooks/usePWAInstall';
 
 interface PWAInstallButtonProps {
@@ -8,6 +10,7 @@ interface PWAInstallButtonProps {
 }
 
 export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ label, fullWidth = false }) => {
+  const { language } = useApp();
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
   const [showIOSGuide, setShowIOSGuide] = useState(false);
 
@@ -49,19 +52,22 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ label, fullW
             <div className="w-full sm:max-w-sm rounded-t-3xl sm:rounded-2xl border border-slate-200 bg-white p-6 pb-safe shadow-xl">
               <div className="w-10 h-1 rounded-full bg-slate-200 mx-auto mb-4 sm:hidden" />
               <h3 className="font-display text-lg font-semibold text-slate-900">
-                Install on iPhone / iPad
+                {t(language, 'iosInstallTitle')}
               </h3>
               <p className="mt-2 text-sm text-slate-600 leading-relaxed">
-                1. Tap the <strong>Share</strong> icon in the Safari toolbar.
+                {t(language, 'iosInstallStep1Prefix')}{' '}
+                <strong>{t(language, 'iosInstallShareWord')}</strong>{' '}
+                {t(language, 'iosInstallStep1Suffix')}
                 <br />
-                2. Scroll down and tap <strong>Add to Home Screen</strong>.
+                {t(language, 'iosInstallStep2Prefix')}{' '}
+                <strong>{t(language, 'iosInstallAddWord')}</strong>.
               </p>
               <button
                 type="button"
                 onClick={() => setShowIOSGuide(false)}
                 className="mt-5 w-full rounded-xl bg-slate-900 py-3 text-sm font-medium text-white hover:bg-slate-800 transition-colors min-h-[44px] cursor-pointer"
               >
-                Close
+                {t(language, 'close')}
               </button>
             </div>
           </div>

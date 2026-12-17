@@ -76,9 +76,11 @@ import {
 } from '../types/models';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
 
+import { t } from '../i18n/translations';
+
 const DEMO_STORAGE_KEY = 'sofra_rms_demo_state_v1';
 const OFFLINE_QUEUE_KEY = 'sofra_rms_offline_queue_v1';
-const LANG_STORAGE_KEY = 'sofra_rms_lang_v1';
+const LANG_STORAGE_KEY = 'sofra_rms_lang_v2';
 const ROLE_STORAGE_KEY = 'sofra_rms_demo_role_v1';
 const BOOTSTRAPPED_ADMIN_EMAIL = 'aydinachi@gmail.com';
 
@@ -300,7 +302,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [ownerPreviewRole, setOwnerPreviewRole] = useState<UserRole>('owner');
   const [language, setLanguageState] = useState<Language>(() => {
     const saved = localStorage.getItem(LANG_STORAGE_KEY) as Language | null;
-    return saved && ['bs', 'en', 'de'].includes(saved) ? saved : 'en';
+    return saved && ['bs', 'en', 'de'].includes(saved) ? saved : 'bs';
   });
   const [isStudentMode, setIsStudentMode] = useState<boolean>(true);
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
@@ -788,20 +790,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (active) {
         setOfflineQueue(remaining);
         if (remaining.length === 0) {
-          showToast('Offline operations synchronized.');
+          showToast(t(language, 'toastOfflineSynced'));
         }
       }
     })();
     return () => {
       active = false;
     };
-  }, [isOnline, mode, firebaseUser, offlineQueue, executeQueuedOp, showToast]);
+  }, [isOnline, mode, firebaseUser, offlineQueue, executeQueuedOp, showToast, language]);
 
   const queueOrExecuteOp = useCallback(
     async (op: QueuedOp, errorPath: string) => {
       if (!isOnline && mode === 'cloud') {
         setOfflineQueue((prev) => [...prev, op]);
-        showToast('Offline: operation queued for sync when connected.');
+        showToast(t(language, 'toastOfflineQueued'));
         return;
       }
       try {
@@ -810,7 +812,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         handleFirestoreError(err, OperationType.WRITE, errorPath);
       }
     },
-    [isOnline, mode, executeQueuedOp, showToast]
+    [isOnline, mode, executeQueuedOp, showToast, language]
   );
 
   // Auth & Role Switchers
@@ -839,8 +841,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setDemoState(fresh);
     localStorage.setItem(DEMO_STORAGE_KEY, JSON.stringify(fresh));
     setCart([]);
-    showToast('Demo data restored to defaults.');
-  }, [showToast]);
+    showToast(t(language, 'toastDemoReset'));
+  }, [showToast, language]);
 
   const seedDemoToCloud = useCallback(async () => {
     if (!firebaseUser || actualRole !== 'owner') return;
@@ -848,7 +850,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const existingSeed = await getDoc(seedRef);
     if (existingSeed.exists()) {
       setHasSeededCloud(true);
-      showToast('Cloud database already contains seeded demo data.');
+      showToast(t(language, 'toastCloudAlreadySeeded'));
       return;
     }
 
@@ -918,11 +920,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       batch.set(seedRef, { seededAt: serverTimestamp(), by: firebaseUser.uid });
       await batch.commit();
       setHasSeededCloud(true);
-      showToast('Demo restaurant dataset seeded to Cloud Firestore.');
+      showToast(t(language, 'toastCloudSeeded'));
     } catch (err) {
       handleFirestoreError(err, OperationType.WRITE, 'meta/seed');
     }
-  }, [firebaseUser, actualRole, showToast]);
+  }, [firebaseUser, actualRole, showToast, language]);
 
   // Cart Actions
   const addToCart = useCallback(

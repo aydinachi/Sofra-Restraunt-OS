@@ -1205,23 +1205,23 @@ const todayIso = new Date().toISOString().slice(0, 10);
 const tomorrowIso = new Date(Date.now() + day).toISOString().slice(0, 10);
 
 export const DEMO_RESERVATIONS: Reservation[] = [
-  { id: 'res_1', customerId: 'demo_customer_amila', customerName: 'Amila Kovačević', customerPhone: '+387 61 234 567', partySize: 4, tableId: 'tbl_4', tableNumber: 4, date: todayIso, timeSlot: '19:30', status: 'confirmed', notes: 'Patio seating preferred', isDemo: true },
-  { id: 'res_2', customerId: 'guest_tourist_1', customerName: 'Lukas Weber', customerPhone: '+49 170 442190', partySize: 2, tableId: 'tbl_5', tableNumber: 5, date: todayIso, timeSlot: '20:00', status: 'pending', notes: 'Celebrating anniversary, nut allergy', isDemo: true },
-  { id: 'res_3', customerId: 'guest_h3', customerName: 'Dina Karahasan', customerPhone: '+387 62 981 112', partySize: 6, tableId: 'tbl_7', tableNumber: 7, date: tomorrowIso, timeSlot: '18:30', status: 'confirmed', notes: 'Business dinner', isDemo: true },
-  { id: 'res_4', customerId: 'guest_h4', customerName: 'Kenan Softić', customerPhone: '+387 61 884 310', partySize: 2, tableId: 'tbl_8', tableNumber: 8, date: tomorrowIso, timeSlot: '13:00', status: 'confirmed', notes: 'Window seat', isDemo: true },
+  { id: 'res_1', customerId: 'demo_customer_amila', customerName: 'Amila Kovačević', customerPhone: '+387 61 234 567', partySize: 4, tableId: 'tbl_4', tableNumber: 4, date: todayIso, timeSlot: '19:30', status: 'confirmed', notes: 'Poželjno mjesto na terasi', isDemo: true },
+  { id: 'res_2', customerId: 'guest_tourist_1', customerName: 'Lukas Weber', customerPhone: '+49 170 442190', partySize: 2, tableId: 'tbl_5', tableNumber: 5, date: todayIso, timeSlot: '20:00', status: 'pending', notes: 'Godišnjica, alergija na orašaste plodove', isDemo: true },
+  { id: 'res_3', customerId: 'guest_h3', customerName: 'Dina Karahasan', customerPhone: '+387 62 981 112', partySize: 6, tableId: 'tbl_7', tableNumber: 7, date: tomorrowIso, timeSlot: '18:30', status: 'confirmed', notes: 'Poslovna večera', isDemo: true },
+  { id: 'res_4', customerId: 'guest_h4', customerName: 'Kenan Softić', customerPhone: '+387 61 884 310', partySize: 2, tableId: 'tbl_8', tableNumber: 8, date: tomorrowIso, timeSlot: '13:00', status: 'confirmed', notes: 'Sto pored prozora', isDemo: true },
 ];
 
 export const DEMO_INVENTORY_MOVEMENTS: InventoryMovement[] = [
-  { id: 'mov_1', inventoryId: 'inv_beef', itemName: 'Ground Beef (Ćevapi blend)', type: 'incoming', quantityDelta: 15, reason: 'Morning supplier delivery', orderId: '', recordedByUid: 'demo_owner_tarik', occurredAtMs: now - 4 * 60 * min, isDemo: true },
-  { id: 'mov_2', inventoryId: 'inv_kajmak', itemName: 'Artisanal Kajmak Cream', type: 'consumed', quantityDelta: -0.8, reason: 'Lunch grill orders', orderId: 'ord_hist_1034', recordedByUid: 'demo_chef_haris', occurredAtMs: now - 2 * 60 * min, isDemo: true },
-  { id: 'mov_3', inventoryId: 'inv_okra', itemName: 'Dried Okra', type: 'consumed', quantityDelta: -0.4, reason: 'Begova čorba batch', orderId: 'ord_hist_1031', recordedByUid: 'demo_chef_haris', occurredAtMs: now - 1 * day, isDemo: true },
+  { id: 'mov_1', inventoryId: 'inv_beef', itemName: 'Mljeveno juneće meso (ćevap smjesa)', type: 'incoming', quantityDelta: 15, reason: 'Jutarnja dostava dobavljača', orderId: '', recordedByUid: 'demo_owner_tarik', occurredAtMs: now - 4 * 60 * min, isDemo: true },
+  { id: 'mov_2', inventoryId: 'inv_kajmak', itemName: 'Domaći kajmak', type: 'consumed', quantityDelta: -0.8, reason: 'Narudžbe s roštilja za ručak', orderId: 'ord_hist_1034', recordedByUid: 'demo_chef_haris', occurredAtMs: now - 2 * 60 * min, isDemo: true },
+  { id: 'mov_3', inventoryId: 'inv_okra', itemName: 'Sušena bamija', type: 'consumed', quantityDelta: -0.4, reason: 'Priprema Begove čorbe', orderId: 'ord_hist_1031', recordedByUid: 'demo_chef_haris', occurredAtMs: now - 1 * day, isDemo: true },
 ];
 
 export const DEMO_REVIEWS: Review[] = [
   { id: 'rev_1', orderId: 'ord_hist_1035', orderCode: 'ORD-1035', customerId: 'demo_customer_amila', customerName: 'Amila Kovačević', rating: 5, comment: 'Studentski Burek combo je odličan, a na mobitelu sam tačno vidjela da će biti gotov za 10 minuta!', ownerReply: 'Hvala Amila! Drago nam je da vam studentski meni i praćenje vremena olakšavaju pauzu.', occurredAtMs: now - 2 * 60 * min, isDemo: true },
-  { id: 'rev_2', orderId: 'ord_hist_1031', orderCode: 'ORD-1031', customerId: 'guest_h2', customerName: 'Marcus Lindner', rating: 5, comment: 'Being able to switch the menu to German and read allergen details made ordering effortless for our whole group.', ownerReply: 'Vielen Dank Marcus! Always welcome in Sarajevo.', occurredAtMs: now - 20 * 60 * min, isDemo: true },
-  { id: 'rev_3', orderId: 'ord_hist_1022', orderCode: 'ORD-1022', customerId: 'guest_h3', customerName: 'Dina Karahasan', rating: 4, comment: 'Pljeskavica top quality and served piping hot.', ownerReply: '', occurredAtMs: now - 2 * day, isDemo: true },
-  { id: 'rev_4', orderId: 'ord_hist_1012', orderCode: 'ORD-1012', customerId: 'guest_h5', customerName: 'Nadia Al-Mansoor', rating: 5, comment: 'Best burek and tufahija in Baščaršija. Card checkout worked smoothly.', ownerReply: '', occurredAtMs: now - 8 * day, isDemo: true },
+  { id: 'rev_2', orderId: 'ord_hist_1031', orderCode: 'ORD-1031', customerId: 'guest_h2', customerName: 'Marcus Lindner', rating: 5, comment: 'Mogućnost prebacivanja menija na njemački jezik i pregled alergena učinili su naručivanje izuzetno lakim za cijelu grupu.', ownerReply: 'Vielen Dank Marcus! Uvijek ste dobrodošli u Sarajevo.', occurredAtMs: now - 20 * 60 * min, isDemo: true },
+  { id: 'rev_3', orderId: 'ord_hist_1022', orderCode: 'ORD-1022', customerId: 'guest_h3', customerName: 'Dina Karahasan', rating: 4, comment: 'Pljeskavica vrhunskog kvaliteta i poslužena vruća.', ownerReply: '', occurredAtMs: now - 2 * day, isDemo: true },
+  { id: 'rev_4', orderId: 'ord_hist_1012', orderCode: 'ORD-1012', customerId: 'guest_h5', customerName: 'Nadia Al-Mansoor', rating: 5, comment: 'Najbolji burek i tufahija na Baščaršiji. Plaćanje karticom je prošlo bez problema.', ownerReply: '', occurredAtMs: now - 8 * day, isDemo: true },
 ];
 
 export const DEMO_COMPLAINTS: Complaint[] = [
@@ -1232,8 +1232,8 @@ export const DEMO_COMPLAINTS: Complaint[] = [
     customerId: 'guest_h1',
     customerName: 'Adnan Delić',
     category: 'wait_time',
-    subject: 'Longer wait during Friday rush',
-    description: 'Order took 22 minutes instead of the initial 15-minute estimate during peak lunch.',
+    subject: 'Duže čekanje tokom gužve petkom',
+    description: 'Narudžba je trajala 22 minute umjesto prvobitne procjene od 15 minuta tokom najveće gužve za ručak.',
     status: 'open',
     ownerResponse: '',
     occurredAtMs: now - 4 * 60 * min,
@@ -1246,10 +1246,10 @@ export const DEMO_COMPLAINTS: Complaint[] = [
     customerId: 'guest_h4',
     customerName: 'Kenan Softić',
     category: 'wrong_order',
-    subject: 'Extra onions included by mistake',
-    description: 'Asked for no onions on one plate, corrected quickly by waiter.',
+    subject: 'Greškom dodat luk u porciju',
+    description: 'Zatraženo bez luka na jednom tanjiru, konobar je brzo ispravio narudžbu.',
     status: 'resolved',
-    ownerResponse: 'Thank you for letting us know—we now highlight allergy & modification notes in red on the Kitchen Display.',
+    ownerResponse: 'Hvala što ste javili — sada napomene za alergije i izmjene ističemo crvenom bojom na kuhinjskom ekranu.',
     occurredAtMs: now - 4 * day,
     isDemo: true,
   },
@@ -1262,8 +1262,8 @@ export const DEMO_NOTIFICATIONS: AppNotification[] = [
     targetUserId: '',
     orderId: 'ord_live_1043',
     orderCode: 'ORD-1043',
-    title: 'Order ORD-1043 Ready',
-    message: 'Table 3 — 2x Burek ispod sača ready for pickup at kitchen pass.',
+    title: 'Narudžba ORD-1043 spremna',
+    message: 'Sto 3 — 2x Burek ispod sača spremno za preuzimanje na šanku kuhinje.',
     type: 'order_ready',
     isRead: false,
     createdByUid: 'demo_chef_haris',
@@ -1275,8 +1275,8 @@ export const DEMO_NOTIFICATIONS: AppNotification[] = [
     targetUserId: '',
     orderId: 'ord_live_1042',
     orderCode: 'ORD-1042',
-    title: 'New Order ORD-1042 (Allergy Alert)',
-    message: 'Table 2 — Tree nut allergy flagged. Review modifications before prep.',
+    title: 'Nova narudžba ORD-1042 (Upozorenje na alergiju)',
+    message: 'Sto 2 — Označena alergija na orašaste plodove. Provjerite napomene prije pripreme.',
     type: 'order_new',
     isRead: false,
     createdByUid: 'demo_waiter_emir',
@@ -1288,8 +1288,8 @@ export const DEMO_NOTIFICATIONS: AppNotification[] = [
     targetUserId: '',
     orderId: '',
     orderCode: '',
-    title: 'Low Stock: Kajmak & Dried Okra',
-    message: '2 kitchen ingredients dropped below minimum stock threshold.',
+    title: 'Niske zalihe: Kajmak i Sušena bamija',
+    message: '2 kuhinjska sastojka pala su ispod minimalnog praga zaliha.',
     type: 'low_stock',
     isRead: false,
     createdByUid: 'system',

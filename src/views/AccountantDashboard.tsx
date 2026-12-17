@@ -18,7 +18,12 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { getPaymentMethodLabel, t } from '../i18n/translations';
+import {
+  getPaymentMethodLabel,
+  getPaymentStatusLabel,
+  getReportPeriodLabel,
+  t,
+} from '../i18n/translations';
 import {
   buildRevenueSeries,
   computeFinancialTotals,
@@ -156,7 +161,7 @@ export const AccountantDashboard: React.FC<AccountantDashboardProps> = ({ active
       transactionCount: periodTotals.completedCount,
       orderCount: filteredOrdersCount,
     });
-    showToast('Financial report snapshot archived.');
+    showToast(t(language, 'toastReportArchived'));
   };
 
   return (
@@ -166,16 +171,15 @@ export const AccountantDashboard: React.FC<AccountantDashboardProps> = ({ active
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="font-display text-xl sm:text-2xl font-bold text-slate-900">
-              Financial Accounting &amp; Ledger
+              {t(language, 'financialAccountingTitle')}
             </h1>
             <span className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-0.5 text-xs font-medium text-slate-600 shrink-0">
               <ShieldCheck className="h-3.5 w-3.5 text-emerald-800" />
-              Read-Only Ledger
+              {t(language, 'readOnlyLedgerBadge')}
             </span>
           </div>
           <p className="text-xs text-slate-500 mt-0.5">
-            {restaurant.name} · All totals computed directly from settled transactions (PDV{' '}
-            {restaurant.taxRatePercent}%)
+            {restaurant.name} · {t(language, 'accountantSubtitlePrefix')} {restaurant.taxRatePercent}%)
           </p>
         </div>
 
@@ -222,31 +226,31 @@ export const AccountantDashboard: React.FC<AccountantDashboardProps> = ({ active
       {/* Daily / Weekly / Monthly Revenue Comparison */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
         <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
-          <p className="text-xs font-medium text-slate-500">Daily Revenue (Today)</p>
+          <p className="text-xs font-medium text-slate-500">{t(language, 'dailyRevenueToday')}</p>
           <p className="mt-1.5 font-mono text-xl sm:text-2xl font-bold text-slate-900 tabular-nums">
             {formatBam(dailyFin.totalRevenueBam)}
           </p>
           <p className="mt-1 text-xs text-slate-500 font-mono tabular-nums">
-            Cash: {formatBam(dailyFin.cashRevenueBam)} · Card:{' '}
-            {formatBam(dailyFin.cardRevenueBam)}
+            {t(language, 'payCashShort')}: {formatBam(dailyFin.cashRevenueBam)} ·{' '}
+            {t(language, 'payCardShort')}: {formatBam(dailyFin.cardRevenueBam)}
           </p>
         </div>
         <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
-          <p className="text-xs font-medium text-slate-500">Weekly Revenue (Last 7 Days)</p>
+          <p className="text-xs font-medium text-slate-500">{t(language, 'weeklyRevenue7d')}</p>
           <p className="mt-1.5 font-mono text-xl sm:text-2xl font-bold text-slate-900 tabular-nums">
             {formatBam(weeklyFin.totalRevenueBam)}
           </p>
           <p className="mt-1 text-xs text-slate-500 font-mono tabular-nums">
-            {weeklyFin.completedCount} settled transactions
+            {weeklyFin.completedCount} {t(language, 'settledTx')}
           </p>
         </div>
         <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
-          <p className="text-xs font-medium text-slate-500">Monthly Revenue (This Month)</p>
+          <p className="text-xs font-medium text-slate-500">{t(language, 'monthlyRevenueMonth')}</p>
           <p className="mt-1.5 font-mono text-xl sm:text-2xl font-bold text-emerald-800 tabular-nums">
             {formatBam(monthlyFin.totalRevenueBam)}
           </p>
           <p className="mt-1 text-xs text-slate-500 font-mono tabular-nums">
-            {monthlyFin.completedCount} settled transactions
+            {monthlyFin.completedCount} {t(language, 'settledTx')}
           </p>
         </div>
       </div>
@@ -301,7 +305,7 @@ export const AccountantDashboard: React.FC<AccountantDashboardProps> = ({ active
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Order ID or Ref..."
+            placeholder={t(language, 'orderIdOrRefPlaceholder')}
             className="col-span-2 sm:w-44 rounded-xl border border-slate-200 px-3 py-1.5 text-xs min-h-[42px]"
           />
           <select
@@ -309,20 +313,20 @@ export const AccountantDashboard: React.FC<AccountantDashboardProps> = ({ active
             onChange={(e) => setMethodFilter(e.target.value as 'all' | 'cash' | 'online_card')}
             className="w-full sm:w-auto rounded-xl border border-slate-200 px-2.5 py-1.5 text-xs min-h-[42px]"
           >
-            <option value="all">All Methods</option>
-            <option value="cash">Cash</option>
-            <option value="online_card">Online Card</option>
+            <option value="all">{t(language, 'allMethods')}</option>
+            <option value="cash">{t(language, 'payCashShort')}</option>
+            <option value="online_card">{t(language, 'payOnlineCard')}</option>
           </select>
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
             className="w-full sm:w-auto rounded-xl border border-slate-200 px-2.5 py-1.5 text-xs min-h-[42px]"
           >
-            <option value="all">All Statuses</option>
-            <option value="completed">Completed</option>
-            <option value="pending">Pending</option>
-            <option value="failed">Failed</option>
-            <option value="refunded">Refunded</option>
+            <option value="all">{t(language, 'allStatuses')}</option>
+            <option value="completed">{getPaymentStatusLabel('completed', language)}</option>
+            <option value="pending">{getPaymentStatusLabel('pending', language)}</option>
+            <option value="failed">{getPaymentStatusLabel('failed', language)}</option>
+            <option value="refunded">{getPaymentStatusLabel('refunded', language)}</option>
           </select>
         </div>
       </div>
@@ -333,31 +337,33 @@ export const AccountantDashboard: React.FC<AccountantDashboardProps> = ({ active
           {/* Reconciliation Summary Strip */}
           <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4 text-xs">
             <div className="min-w-0">
-              <p className="text-slate-500">Selected Period Total</p>
+              <p className="text-slate-500">{t(language, 'selectedPeriodTotal')}</p>
               <p className="mt-1 font-mono text-base sm:text-lg font-bold text-slate-900 tabular-nums">
                 {formatBam(periodTotals.totalRevenueBam)}
               </p>
             </div>
             <div className="min-w-0">
-              <p className="text-slate-500">Net Revenue (Excl. PDV)</p>
+              <p className="text-slate-500">{t(language, 'netRevenueExclPdv')}</p>
               <p className="mt-1 font-mono text-base sm:text-lg font-bold text-slate-900 tabular-nums">
                 {formatBam(estimatedPdv.net)}
               </p>
             </div>
             <div className="min-w-0">
-              <p className="text-slate-500">PDV Tax ({restaurant.taxRatePercent}%)</p>
+              <p className="text-slate-500">
+                {t(language, 'pdvTaxLabel')} ({restaurant.taxRatePercent}%)
+              </p>
               <p className="mt-1 font-mono text-base sm:text-lg font-bold text-slate-700 tabular-nums">
                 {formatBam(estimatedPdv.vat)}
               </p>
             </div>
             <div className="min-w-0">
-              <p className="text-slate-500">Cash vs Card</p>
+              <p className="text-slate-500">{t(language, 'cashVsCard')}</p>
               <p className="mt-1 font-mono text-xs sm:text-sm font-bold text-slate-900 tabular-nums">
                 {formatBam(periodTotals.cashRevenueBam)} / {formatBam(periodTotals.cardRevenueBam)}
               </p>
             </div>
             <div className="col-span-2 lg:col-span-1 min-w-0">
-              <p className="text-slate-500">Unsettled Active Bills</p>
+              <p className="text-slate-500">{t(language, 'unsettledActiveBills')}</p>
               <p className="mt-1 font-mono text-base sm:text-lg font-bold text-amber-700 tabular-nums">
                 {unsettledOrders.length}
               </p>
@@ -368,7 +374,7 @@ export const AccountantDashboard: React.FC<AccountantDashboardProps> = ({ active
           <div className="md:hidden space-y-2.5">
             {filteredTransactions.length === 0 ? (
               <div className="rounded-2xl border border-slate-200 bg-white p-6 text-center text-xs text-slate-500">
-                No transactions match the selected filters.
+                {t(language, 'noTransactionsMatch')}
               </div>
             ) : (
               filteredTransactions.map((tx) => (
@@ -407,20 +413,20 @@ export const AccountantDashboard: React.FC<AccountantDashboardProps> = ({ active
             <table className="w-full text-left text-sm">
               <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600">
                 <tr>
-                  <th className="px-4 py-3">Transaction ID</th>
-                  <th className="px-4 py-3">Order ID</th>
-                  <th className="px-4 py-3">Timestamp</th>
-                  <th className="px-4 py-3">Method</th>
-                  <th className="px-4 py-3">Gateway / Ref</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3 text-right">Amount</th>
+                  <th className="px-4 py-3">{t(language, 'colTransactionId')}</th>
+                  <th className="px-4 py-3">{t(language, 'colOrderId')}</th>
+                  <th className="px-4 py-3">{t(language, 'colTimestamp')}</th>
+                  <th className="px-4 py-3">{t(language, 'colMethod')}</th>
+                  <th className="px-4 py-3">{t(language, 'colGatewayRef')}</th>
+                  <th className="px-4 py-3">{t(language, 'colStatus')}</th>
+                  <th className="px-4 py-3 text-right">{t(language, 'colAmount')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {filteredTransactions.length === 0 ? (
                   <tr>
                     <td colSpan={7} className="px-4 py-10 text-center text-xs text-slate-500">
-                      No transactions match the selected filters.
+                      {t(language, 'noTransactionsMatch')}
                     </td>
                   </tr>
                 ) : (
@@ -463,7 +469,8 @@ export const AccountantDashboard: React.FC<AccountantDashboardProps> = ({ active
             <div className="lg:col-span-8 min-w-0 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
                 <h2 className="font-display text-base font-bold text-slate-900">
-                  Revenue Reconciliation Chart ({bounds.startLabel} to {bounds.endLabel})
+                  {t(language, 'revenueReconciliationChart')} ({bounds.startLabel}{' '}
+                  {t(language, 'toSeparator')} {bounds.endLabel})
                 </h2>
                 <button
                   type="button"
@@ -481,8 +488,8 @@ export const AccountantDashboard: React.FC<AccountantDashboardProps> = ({ active
                     <XAxis dataKey="date" tick={{ fontSize: 11 }} />
                     <YAxis tick={{ fontSize: 11 }} width={40} />
                     <Tooltip />
-                    <Bar dataKey="card" name="Online Card" stackId="a" fill="#0D6E52" />
-                    <Bar dataKey="cash" name="Cash" stackId="a" fill="#1E293B" />
+                    <Bar dataKey="card" name={t(language, 'payOnlineCard')} stackId="a" fill="#0D6E52" />
+                    <Bar dataKey="cash" name={t(language, 'payCashShort')} stackId="a" fill="#1E293B" />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -490,21 +497,24 @@ export const AccountantDashboard: React.FC<AccountantDashboardProps> = ({ active
 
             <div className="lg:col-span-4 min-w-0 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 space-y-4">
               <h3 className="font-display text-base font-bold text-slate-900">
-                Download &amp; Print Actions
+                {t(language, 'downloadPrintActions')}
               </h3>
               <div className="space-y-2.5 text-xs text-slate-600">
                 <p>
-                  Period: <strong className="font-mono text-slate-900">{bounds.startLabel}</strong> to{' '}
+                  {t(language, 'periodLabel')}{' '}
+                  <strong className="font-mono text-slate-900">{bounds.startLabel}</strong>{' '}
+                  {t(language, 'toSeparator')}{' '}
                   <strong className="font-mono text-slate-900">{bounds.endLabel}</strong>
                 </p>
                 <p>
-                  Settled Revenue:{' '}
+                  {t(language, 'settledRevenueLabel')}{' '}
                   <strong className="font-mono text-slate-900">
                     {formatBam(periodTotals.totalRevenueBam)}
                   </strong>
                 </p>
                 <p>
-                  Transactions: <strong className="font-mono">{periodTotals.completedCount}</strong>
+                  {t(language, 'transactionsCountLabel')}{' '}
+                  <strong className="font-mono">{periodTotals.completedCount}</strong>
                 </p>
               </div>
               <div className="space-y-2 pt-2">
@@ -513,7 +523,7 @@ export const AccountantDashboard: React.FC<AccountantDashboardProps> = ({ active
                   onClick={() =>
                     exportFinancialPdf(
                       restaurant.name,
-                      `${bounds.startLabel} to ${bounds.endLabel}`,
+                      `${bounds.startLabel} ${t(language, 'toSeparator')} ${bounds.endLabel}`,
                       filteredTransactions,
                       periodTotals
                     )
@@ -553,12 +563,13 @@ export const AccountantDashboard: React.FC<AccountantDashboardProps> = ({ active
             <div className="border-b border-slate-200 px-5 py-4 flex items-center gap-2">
               <CheckCircle2 className="h-4 w-4 text-emerald-800" />
               <h3 className="font-display text-base font-bold text-slate-900">
-                Saved Financial Report Snapshots ({reports.length})
+                {t(language, 'savedReportSnapshotsTitle')} ({reports.length})
               </h3>
             </div>
             {reports.length === 0 ? (
               <p className="p-6 text-center text-xs text-slate-500">
-                No archived report snapshots yet. Click &ldquo;{t(language, 'saveSnapshot')}&rdquo; to archive this period.
+                {t(language, 'noArchivedSnapshots')} &ldquo;{t(language, 'saveSnapshot')}&rdquo;{' '}
+                {t(language, 'noArchivedSnapshotsSuffix')}
               </p>
             ) : (
               <>
@@ -566,18 +577,19 @@ export const AccountantDashboard: React.FC<AccountantDashboardProps> = ({ active
                   {reports.map((rep) => (
                     <div key={rep.id} className="p-3.5 space-y-1 text-xs">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-semibold uppercase text-slate-900">
-                          {rep.periodType}
+                        <span className="font-semibold text-slate-900">
+                          {getReportPeriodLabel(rep.periodType, language)}
                         </span>
                         <span className="font-mono font-bold text-emerald-800 tabular-nums">
                           {formatBam(rep.totalRevenueBam)}
                         </span>
                       </div>
                       <p className="font-mono text-[11px] text-slate-500">
-                        {rep.startDate} to {rep.endDate}
+                        {rep.startDate} {t(language, 'toSeparator')} {rep.endDate}
                       </p>
                       <p className="font-mono text-[11px] text-slate-600 tabular-nums">
-                        Cash {formatBam(rep.cashRevenueBam)} · Card {formatBam(rep.cardRevenueBam)}
+                        {t(language, 'payCashShort')} {formatBam(rep.cashRevenueBam)} ·{' '}
+                        {t(language, 'payCardShort')} {formatBam(rep.cardRevenueBam)}
                       </p>
                     </div>
                   ))}
@@ -586,19 +598,21 @@ export const AccountantDashboard: React.FC<AccountantDashboardProps> = ({ active
                   <table className="w-full text-left text-xs">
                     <thead className="border-b border-slate-200 bg-slate-50 font-semibold text-slate-600">
                       <tr>
-                        <th className="px-4 py-3">Period</th>
-                        <th className="px-4 py-3">Date Range</th>
-                        <th className="px-4 py-3 text-right">Cash</th>
-                        <th className="px-4 py-3 text-right">Card</th>
-                        <th className="px-4 py-3 text-right">Total Revenue</th>
+                        <th className="px-4 py-3">{t(language, 'periodLabel').replace(':', '')}</th>
+                        <th className="px-4 py-3">{t(language, 'colDateRange')}</th>
+                        <th className="px-4 py-3 text-right">{t(language, 'payCashShort')}</th>
+                        <th className="px-4 py-3 text-right">{t(language, 'payCardShort')}</th>
+                        <th className="px-4 py-3 text-right">{t(language, 'colTotalRevenue')}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
                       {reports.map((rep) => (
                         <tr key={rep.id}>
-                          <td className="px-4 py-3 font-semibold uppercase">{rep.periodType}</td>
+                          <td className="px-4 py-3 font-semibold">
+                            {getReportPeriodLabel(rep.periodType, language)}
+                          </td>
                           <td className="px-4 py-3 font-mono text-slate-600">
-                            {rep.startDate} to {rep.endDate}
+                            {rep.startDate} {t(language, 'toSeparator')} {rep.endDate}
                           </td>
                           <td className="px-4 py-3 text-right font-mono tabular-nums">
                             {formatBam(rep.cashRevenueBam)}

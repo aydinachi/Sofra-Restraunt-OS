@@ -24,6 +24,7 @@ import {
 import { useApp } from '../context/AppContext';
 import { getRoleLabel, LANGUAGES, t } from '../i18n/translations';
 import { UserRole } from '../types/models';
+import { LanguageFlag } from './LanguageFlag';
 import { PWAInstallButton } from './PWAInstallButton';
 import { OfflineIndicator } from './OfflineIndicator';
 
@@ -108,7 +109,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
               htmlFor="desktop-role-select"
               className="block text-xs font-medium text-slate-500 mb-1.5"
             >
-              {mode === 'demo' ? t(language, 'demoSandbox') : 'Workspace View'}
+              {mode === 'demo' ? t(language, 'demoSandbox') : t(language, 'workspaceView')}
             </label>
             <select
               id="desktop-role-select"
@@ -160,21 +161,25 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
 
         {/* Bottom Sidebar Account & Language */}
         <div className="border-t border-slate-200 p-4 space-y-3">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-500">Language</span>
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-slate-500">
+              {t(language, 'languageLabel')}
+            </span>
             <div className="flex items-center gap-1 rounded-lg bg-slate-100 p-0.5">
               {LANGUAGES.map((l) => (
                 <button
                   key={l.code}
                   type="button"
                   onClick={() => setLanguage(l.code)}
-                  className={`rounded-md px-2 py-1 text-xs font-semibold transition-colors cursor-pointer ${
+                  title={l.label}
+                  className={`inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-xs font-semibold transition-colors cursor-pointer ${
                     language === l.code
                       ? 'bg-white text-slate-900 shadow-xs'
                       : 'text-slate-500 hover:text-slate-900'
                   }`}
                 >
-                  {l.short}
+                  <LanguageFlag code={l.code} className="h-3 w-4.5 rounded-[2px] shrink-0" />
+                  <span>{l.short}</span>
                 </button>
               ))}
             </div>
@@ -245,7 +250,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              aria-label="Open navigation"
+              aria-label={t(language, 'openNavigation')}
               className="lg:hidden flex h-11 w-11 -ml-1.5 items-center justify-center rounded-xl text-slate-700 hover:bg-slate-100 cursor-pointer shrink-0"
             >
               <MenuIcon className="h-5 w-5" />
@@ -256,30 +261,15 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
             </span>
           </div>
 
-          {/* Zone 2: Quick Language & Mode Context */}
+          {/* Zone 2: Quick Mode Context */}
           <div className="hidden md:flex items-center gap-4 text-xs text-slate-500 whitespace-nowrap">
             <span>{getRoleLabel(activeRole, language)}</span>
             <span aria-hidden="true">·</span>
             <span>{mode === 'cloud' ? t(language, 'liveCloud') : t(language, 'demoSandbox')}</span>
           </div>
 
-          {/* Zone 3: Actions (Language on mobile, Notifications, Install PWA on tablet/desktop) */}
+          {/* Zone 3: Actions (Notifications, Install PWA on tablet/desktop) */}
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            <div className="flex lg:hidden items-center gap-0.5 rounded-lg bg-slate-100 p-0.5">
-              {LANGUAGES.map((l) => (
-                <button
-                  key={l.code}
-                  type="button"
-                  onClick={() => setLanguage(l.code)}
-                  className={`rounded-md px-2 py-1.5 text-xs font-semibold min-h-[34px] cursor-pointer ${
-                    language === l.code ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500'
-                  }`}
-                >
-                  {l.short}
-                </button>
-              ))}
-            </div>
-
             <div className="relative">
               <button
                 type="button"
@@ -339,7 +329,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
                     <div className="flex-1 overflow-y-auto overscroll-contain p-2 divide-y divide-slate-100">
                       {relevantNotifs.length === 0 ? (
                         <p className="py-8 text-center text-xs text-slate-500">
-                          No notifications for this role yet.
+                          {t(language, 'noNotifications')}
                         </p>
                       ) : (
                         relevantNotifs.slice(0, 12).map((n) => (
@@ -360,7 +350,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
                               </span>
                               {!n.isRead && (
                                 <span className="text-[10px] font-bold text-emerald-800 shrink-0">
-                                  New
+                                  {t(language, 'notifNewBadge')}
                                 </span>
                               )}
                             </div>
@@ -456,55 +446,57 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
               </button>
             </div>
 
-            {canSwitchRoles && (
-              <div className="py-4 border-b border-slate-200">
-                <p className="text-xs font-medium text-slate-500 mb-2">
-                  {mode === 'demo' ? t(language, 'demoSandbox') : 'Workspace Role'}
-                </p>
-                <div className="grid grid-cols-1 gap-1.5">
-                  {ALL_ROLES.map((r) => (
+            <div className="flex-1 overflow-y-auto overscroll-contain">
+              {canSwitchRoles && (
+                <div className="py-3.5 border-b border-slate-200">
+                  <p className="text-xs font-medium text-slate-500 mb-2">
+                    {mode === 'demo' ? t(language, 'demoSandbox') : t(language, 'workspaceRole')}
+                  </p>
+                  <div className="grid grid-cols-1 gap-1.5">
+                    {ALL_ROLES.map((r) => (
+                      <button
+                        key={r}
+                        type="button"
+                        onClick={() => handleRoleChange(r)}
+                        className={`text-left rounded-lg px-3 py-2.5 min-h-[42px] text-sm font-medium cursor-pointer ${
+                          activeRole === r
+                            ? 'bg-emerald-800 text-white'
+                            : 'bg-slate-50 text-slate-700 hover:bg-slate-100'
+                        }`}
+                      >
+                        {getRoleLabel(r, language)}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div className="py-3 space-y-1">
+                {navItems.map((item) => {
+                  const Icon = item.icon;
+                  return (
                     <button
-                      key={r}
+                      key={item.id}
                       type="button"
-                      onClick={() => handleRoleChange(r)}
-                      className={`text-left rounded-lg px-3 py-2.5 text-sm font-medium cursor-pointer ${
-                        activeRole === r
-                          ? 'bg-emerald-800 text-white'
-                          : 'bg-slate-50 text-slate-700 hover:bg-slate-100'
+                      onClick={() => {
+                        onSelectTab(item.id);
+                        setMobileMenuOpen(false);
+                      }}
+                      className={`w-full flex items-center gap-3 rounded-lg px-3 py-2.5 min-h-[42px] text-sm font-medium cursor-pointer ${
+                        activeTab === item.id
+                          ? 'bg-emerald-50 text-emerald-900'
+                          : 'text-slate-700 hover:bg-slate-50'
                       }`}
                     >
-                      {getRoleLabel(r, language)}
+                      <Icon className="h-4 w-4" />
+                      <span>{item.label}</span>
                     </button>
-                  ))}
-                </div>
+                  );
+                })}
               </div>
-            )}
-
-            <div className="flex-1 overflow-y-auto py-3 space-y-1">
-              {navItems.map((item) => {
-                const Icon = item.icon;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => {
-                      onSelectTab(item.id);
-                      setMobileMenuOpen(false);
-                    }}
-                    className={`w-full flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium cursor-pointer ${
-                      activeTab === item.id
-                        ? 'bg-emerald-50 text-emerald-900'
-                        : 'text-slate-700 hover:bg-slate-50'
-                    }`}
-                  >
-                    <Icon className="h-4 w-4" />
-                    <span>{item.label}</span>
-                  </button>
-                );
-              })}
             </div>
 
-            <div className="pt-3 border-t border-slate-200 space-y-2 pb-safe">
+            <div className="pt-3 border-t border-slate-200 space-y-2.5 pb-safe">
               <div className="sm:hidden">
                 <PWAInstallButton label={t(language, 'installApp')} fullWidth />
               </div>
@@ -527,6 +519,33 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
                   <span>{t(language, 'signInGoogle')}</span>
                 </button>
               )}
+
+              {/* Mobile Language Selector with Flags at bottom of hamburger menu */}
+              <div className="pt-2.5 border-t border-slate-100">
+                <p className="text-xs font-medium text-slate-500 mb-2">
+                  {t(language, 'languageLabel')}
+                </p>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {LANGUAGES.map((l) => {
+                    const active = language === l.code;
+                    return (
+                      <button
+                        key={l.code}
+                        type="button"
+                        onClick={() => setLanguage(l.code)}
+                        className={`flex flex-col items-center justify-center gap-1 rounded-xl border px-1.5 py-2 min-h-[48px] text-[11px] font-semibold transition-colors cursor-pointer ${
+                          active
+                            ? 'border-emerald-700 bg-emerald-50 text-emerald-900 ring-1 ring-emerald-700/20'
+                            : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                        }`}
+                      >
+                        <LanguageFlag code={l.code} className="h-4 w-6 rounded-[3px] shadow-2xs shrink-0" />
+                        <span className="truncate max-w-full">{l.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
             </div>
           </div>
         </div>

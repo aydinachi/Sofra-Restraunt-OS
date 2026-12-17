@@ -23,9 +23,12 @@ import {
   getAllergenLabel,
   getCategoryName,
   getComplaintCategoryLabel,
+  getComplaintStatusLabel,
   getDishDescription,
   getDishName,
+  getTableZoneLabel,
   t,
+  tf,
 } from '../i18n/translations';
 import { formatBam, roundBam } from '../lib/validation';
 import { processPaymentAbstraction } from '../services/paymentService';
@@ -200,7 +203,7 @@ export const CustomerPortal: React.FC<CustomerPortalProps> = ({ activeTab, onSel
       customNotes,
       customAllergies
     );
-    showToast(`${getDishName(customizingItem, language)} added to cart.`);
+    showToast(`${getDishName(customizingItem, language)} ${t(language, 'toastAddedToCart')}`);
     setCustomizingItem(null);
   };
 
@@ -266,10 +269,10 @@ export const CustomerPortal: React.FC<CustomerPortalProps> = ({ activeTab, onSel
       setCartOpen(false);
       setOrderAllergies('');
       setOrderInstructions('');
-      showToast(`Order ${created.orderCode} sent to kitchen!`);
+      showToast(tf(language, 'toastOrderSentKitchen', { code: created.orderCode }));
       onSelectTab('orders');
     } catch (err) {
-      setCheckoutError(err instanceof Error ? err.message : 'Unable to place order.');
+      setCheckoutError(err instanceof Error ? err.message : t(language, 'toastUnablePlaceOrder'));
     } finally {
       setIsSubmittingOrder(false);
     }
@@ -285,7 +288,9 @@ export const CustomerPortal: React.FC<CustomerPortalProps> = ({ activeTab, onSel
     });
     if (res.status === 'completed') {
       await completeOnlinePayment(order.id, res.referenceCode, res.provider);
-      showToast(`${order.orderCode} paid via ${res.provider}.`);
+      showToast(
+        tf(language, 'toastPaidVia', { code: order.orderCode, provider: res.provider })
+      );
     }
   };
 
@@ -305,7 +310,7 @@ export const CustomerPortal: React.FC<CustomerPortalProps> = ({ activeTab, onSel
         notes: resNotes,
       });
       setResNotes('');
-      showToast('Reservation submitted.');
+      showToast(t(language, 'toastReservationSubmitted'));
     } finally {
       setResSubmitting(false);
     }
@@ -322,7 +327,7 @@ export const CustomerPortal: React.FC<CustomerPortalProps> = ({ activeTab, onSel
     );
     setReviewOrderTarget(null);
     setRatingComment('');
-    showToast('Thank you for your review!');
+    showToast(t(language, 'toastReviewSubmitted'));
   };
 
   const handleSubmitComplaint = async (e: React.FormEvent) => {
@@ -338,7 +343,7 @@ export const CustomerPortal: React.FC<CustomerPortalProps> = ({ activeTab, onSel
     setComplaintOrderTarget(null);
     setCmpSubject('');
     setCmpDesc('');
-    showToast('Complaint submitted to restaurant management.');
+    showToast(t(language, 'toastComplaintSubmitted'));
   };
 
   return (
@@ -466,7 +471,7 @@ export const CustomerPortal: React.FC<CustomerPortalProps> = ({ activeTab, onSel
             <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center">
               <Utensils className="mx-auto h-8 w-8 text-slate-300" />
               <p className="mt-3 text-sm font-medium text-slate-700">
-                No dishes match your filter.
+                {t(language, 'noDishesMatch')}
               </p>
               <button
                 type="button"
@@ -477,7 +482,7 @@ export const CustomerPortal: React.FC<CustomerPortalProps> = ({ activeTab, onSel
                 }}
                 className="mt-4 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white cursor-pointer"
               >
-                Clear Filters
+                {t(language, 'clearFilters')}
               </button>
             </div>
           ) : (
@@ -562,7 +567,7 @@ export const CustomerPortal: React.FC<CustomerPortalProps> = ({ activeTab, onSel
                           type="button"
                           onClick={() => {
                             addToCart(item, 1, showDiscount, '', []);
-                            showToast(`${name} added.`);
+                            showToast(`${name} ${t(language, 'toastAddedToCart')}`);
                           }}
                           className="inline-flex items-center gap-1 rounded-xl bg-emerald-800 px-3 sm:px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-900 min-h-[42px] cursor-pointer whitespace-nowrap"
                         >
@@ -756,7 +761,7 @@ export const CustomerPortal: React.FC<CustomerPortalProps> = ({ activeTab, onSel
               {t(language, 'orderHistory')}
             </h3>
             {pastOrders.length === 0 ? (
-              <p className="text-sm text-slate-500">No completed orders yet.</p>
+              <p className="text-sm text-slate-500">{t(language, 'noCompletedOrders')}</p>
             ) : (
               <div className="rounded-2xl border border-slate-200 bg-white divide-y divide-slate-100">
                 {pastOrders.map((order) => (
@@ -909,7 +914,8 @@ export const CustomerPortal: React.FC<CustomerPortalProps> = ({ activeTab, onSel
               >
                 {tables.map((tbl) => (
                   <option key={tbl.id} value={tbl.id}>
-                    {tbl.label} ({tbl.zone} · {tbl.capacity} seats)
+                    {tbl.label} ({getTableZoneLabel(tbl.zone, language)} · {tbl.capacity}{' '}
+                    {t(language, 'seatsLabel')})
                   </option>
                 ))}
               </select>
@@ -923,7 +929,7 @@ export const CustomerPortal: React.FC<CustomerPortalProps> = ({ activeTab, onSel
                 rows={2}
                 value={resNotes}
                 onChange={(e) => setResNotes(e.target.value)}
-                placeholder="Window table, high chair, allergy notes..."
+                placeholder={t(language, 'resNotesPlaceholder')}
                 className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
               />
             </div>
@@ -943,7 +949,7 @@ export const CustomerPortal: React.FC<CustomerPortalProps> = ({ activeTab, onSel
             </h3>
             {myReservations.length === 0 ? (
               <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
-                No reservations found.
+                {t(language, 'noReservationsFound')}
               </div>
             ) : (
               <div className="rounded-2xl border border-slate-200 bg-white divide-y divide-slate-100">
@@ -960,8 +966,8 @@ export const CustomerPortal: React.FC<CustomerPortalProps> = ({ activeTab, onSel
                         <ReservationStatusBadge status={r.status} lang={language} />
                       </div>
                       <p className="mt-1 text-xs text-slate-500 font-mono tabular-nums">
-                        {r.date} · {r.timeSlot} · {r.partySize} guests
-                        {r.tableNumber > 0 ? ` · Table ${r.tableNumber}` : ''}
+                        {r.date} · {r.timeSlot} · {r.partySize} {t(language, 'guestsLabel')}
+                        {r.tableNumber > 0 ? ` · ${t(language, 'tableLabel')} ${r.tableNumber}` : ''}
                       </p>
                       {r.notes && (
                         <p className="mt-1 text-xs text-slate-600">{r.notes}</p>
@@ -989,7 +995,7 @@ export const CustomerPortal: React.FC<CustomerPortalProps> = ({ activeTab, onSel
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <section className="space-y-3">
             <h2 className="font-display text-lg font-bold text-slate-900">
-              Customer Reviews ({reviews.length})
+              {t(language, 'customerReviewsCount')} ({reviews.length})
             </h2>
             <div className="space-y-3">
               {reviews.map((rev) => (
@@ -1010,7 +1016,9 @@ export const CustomerPortal: React.FC<CustomerPortalProps> = ({ activeTab, onSel
                   <p className="text-sm text-slate-700">{rev.comment}</p>
                   {rev.ownerReply && (
                     <div className="rounded-xl bg-slate-50 border border-slate-200 p-3 text-xs text-slate-700">
-                      <span className="font-semibold text-emerald-800">Owner Reply: </span>
+                      <span className="font-semibold text-emerald-800">
+                        {t(language, 'ownerReplyLabel')}{' '}
+                      </span>
                       {rev.ownerReply}
                     </div>
                   )}
@@ -1021,7 +1029,7 @@ export const CustomerPortal: React.FC<CustomerPortalProps> = ({ activeTab, onSel
 
           <section className="space-y-3">
             <h2 className="font-display text-lg font-bold text-slate-900">
-              Support Tickets & Complaints
+              {t(language, 'supportTicketsTitle')}
             </h2>
             <div className="space-y-3">
               {complaints
@@ -1035,8 +1043,8 @@ export const CustomerPortal: React.FC<CustomerPortalProps> = ({ activeTab, onSel
                       <span className="text-sm font-semibold text-slate-900">
                         {cmp.subject}
                       </span>
-                      <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-medium text-slate-700 capitalize">
-                        {cmp.status.replace('_', ' ')}
+                      <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-medium text-slate-700">
+                        {getComplaintStatusLabel(cmp.status, language)}
                       </span>
                     </div>
                     <p className="text-xs text-slate-500">
@@ -1045,7 +1053,9 @@ export const CustomerPortal: React.FC<CustomerPortalProps> = ({ activeTab, onSel
                     <p className="text-sm text-slate-700">{cmp.description}</p>
                     {cmp.ownerResponse && (
                       <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-3 text-xs text-emerald-950">
-                        <span className="font-semibold">Management Response: </span>
+                        <span className="font-semibold">
+                          {t(language, 'managementResponseLabel')}{' '}
+                        </span>
                         {cmp.ownerResponse}
                       </div>
                     )}
@@ -1213,7 +1223,8 @@ export const CustomerPortal: React.FC<CustomerPortalProps> = ({ activeTab, onSel
                             </p>
                             {c.allergies.length > 0 && (
                               <p className="text-xs text-rose-700 font-medium">
-                                Allergy: {c.allergies.join(', ')}
+                                {t(language, 'allergyColon')}{' '}
+                                {c.allergies.map((a) => getAllergenLabel(a, language)).join(', ')}
                               </p>
                             )}
                             {c.notes && (
@@ -1290,7 +1301,8 @@ export const CustomerPortal: React.FC<CustomerPortalProps> = ({ activeTab, onSel
                         >
                           {tables.map((tbl) => (
                             <option key={tbl.id} value={tbl.id}>
-                              {tbl.label} ({tbl.zone} · {tbl.capacity} seats)
+                              {tbl.label} ({getTableZoneLabel(tbl.zone, language)} · {tbl.capacity}{' '}
+                              {t(language, 'seatsLabel')})
                             </option>
                           ))}
                         </select>
@@ -1318,7 +1330,7 @@ export const CustomerPortal: React.FC<CustomerPortalProps> = ({ activeTab, onSel
                         type="text"
                         value={orderAllergies}
                         onChange={(e) => setOrderAllergies(e.target.value)}
-                        placeholder="e.g. Peanuts, lactose..."
+                        placeholder={t(language, 'allergyPlaceholder')}
                         className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm min-h-[44px]"
                       />
                     </div>
@@ -1368,7 +1380,7 @@ export const CustomerPortal: React.FC<CustomerPortalProps> = ({ activeTab, onSel
                               checked={simulateDecline}
                               onChange={(e) => setSimulateDecline(e.target.checked)}
                             />
-                            <span>Test failed card authorization</span>
+                            <span>{t(language, 'testFailedCardAuth')}</span>
                           </label>
                         </div>
                       )}
@@ -1508,7 +1520,7 @@ export const CustomerPortal: React.FC<CustomerPortalProps> = ({ activeTab, onSel
             </div>
             <div>
               <label className="block text-xs font-medium text-slate-600 mb-1">
-                Category
+                {t(language, 'complaintCategoryLabel')}
               </label>
               <select
                 value={cmpCategory}

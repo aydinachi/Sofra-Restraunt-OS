@@ -2,11 +2,13 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import {
   InventoryMovement,
+  Language,
   MenuCategory,
   MenuItem,
   Order,
   Transaction,
 } from '../types/models';
+import { getCategoryName, getDishName } from '../i18n/translations';
 import { formatBam, roundBam } from './validation';
 
 export type DatePeriod = 'today' | '7d' | '30d' | 'month' | 'custom';
@@ -120,13 +122,17 @@ export function buildRevenueSeries(transactions: Transaction[]) {
   return Array.from(byDay.values()).sort((a, b) => a.date.localeCompare(b.date));
 }
 
-export function buildBestSellingMeals(orders: Order[]) {
+export function buildBestSellingMeals(orders: Order[], lang: Language = 'bs') {
   const map = new Map<string, { name: string; quantity: number; revenue: number }>();
   orders
     .filter((o) => o.status !== 'cancelled')
     .forEach((o) => {
       o.items.forEach((it) => {
-        const cur = map.get(it.menuItemId) ?? { name: it.nameEn, quantity: 0, revenue: 0 };
+        const cur = map.get(it.menuItemId) ?? {
+          name: getDishName(it, lang),
+          quantity: 0,
+          revenue: 0,
+        };
         cur.quantity += it.quantity;
         cur.revenue = roundBam(cur.revenue + it.unitPriceBam * it.quantity);
         map.set(it.menuItemId, cur);
@@ -140,13 +146,14 @@ export function buildBestSellingMeals(orders: Order[]) {
 export function buildCategoryPerformance(
   orders: Order[],
   menuItems: MenuItem[],
-  categories: MenuCategory[]
+  categories: MenuCategory[],
+  lang: Language = 'bs'
 ) {
   const itemToCat = new Map<string, string>();
   menuItems.forEach((m) => itemToCat.set(m.id, m.categoryId));
 
   const catNames = new Map<string, string>();
-  categories.forEach((c) => catNames.set(c.id, c.nameEn));
+  categories.forEach((c) => catNames.set(c.id, getCategoryName(c, lang)));
 
   const map = new Map<string, { category: string; revenue: number; itemsSold: number }>();
   orders
@@ -154,7 +161,7 @@ export function buildCategoryPerformance(
     .forEach((o) => {
       o.items.forEach((it) => {
         const catId = itemToCat.get(it.menuItemId) ?? 'other';
-        const catName = catNames.get(catId) ?? 'Other';
+        const catName = catNames.get(catId) ?? 'Ostalo';
         const cur = map.get(catId) ?? { category: catName, revenue: 0, itemsSold: 0 };
         cur.revenue = roundBam(cur.revenue + it.unitPriceBam * it.quantity);
         cur.itemsSold += it.quantity;

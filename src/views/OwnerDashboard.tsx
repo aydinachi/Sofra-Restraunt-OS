@@ -39,11 +39,20 @@ import {
   IMG_ZELJANICA,
 } from '../data/demoData';
 import {
+  getAllergenLabel,
   getCategoryName,
   getComplaintCategoryLabel,
+  getComplaintStatusLabel,
   getDishName,
+  getInventoryMovementTypeLabel,
+  getInventoryName,
+  getOrderStatusLabel,
+  getPaymentMethodLabel,
+  getReservationStatusLabel,
   getRoleLabel,
+  getTableStatusLabel,
   t,
+  tf,
 } from '../i18n/translations';
 import {
   buildBestSellingMeals,
@@ -65,6 +74,7 @@ import {
   InventoryUnit,
   MenuCategory,
   MenuItem,
+  OrderStatus,
   ReservationStatus,
   UserRole,
 } from '../types/models';
@@ -80,18 +90,18 @@ interface OwnerDashboardProps {
 }
 
 const IMAGE_PRESETS = [
-  { label: 'No photo (Typographic Card)', url: '' },
-  { label: 'Ćevapi in Somun', url: IMG_CEVAPI },
-  { label: 'Spiral Burek & Krompiruša', url: IMG_BUREK },
-  { label: 'Spinach Zeljanica', url: IMG_ZELJANICA },
-  { label: 'Begova Čorba', url: IMG_CORBA },
-  { label: 'Tarhana Soup', url: IMG_TARHANA },
-  { label: 'Bosnian Meze Platter', url: IMG_MEZE },
-  { label: 'Mixed Grill Platter', url: IMG_GRILL },
-  { label: 'Hadžijski Ćevap Clay Pot', url: IMG_HADZIJSKI },
-  { label: 'Tufahija, Baklava & Hurmašica', url: IMG_DESSERT },
-  { label: 'Bosnian Copper-Pot Coffee', url: IMG_COFFEE },
-  { label: 'Mint Lemonade & Elderflower', url: IMG_LEMONADE },
+  { labelKey: 'presetNoPhoto', url: '' },
+  { labelKey: 'presetCevapi', url: IMG_CEVAPI },
+  { labelKey: 'presetBurek', url: IMG_BUREK },
+  { labelKey: 'presetZeljanica', url: IMG_ZELJANICA },
+  { labelKey: 'presetCorba', url: IMG_CORBA },
+  { labelKey: 'presetTarhana', url: IMG_TARHANA },
+  { labelKey: 'presetMeze', url: IMG_MEZE },
+  { labelKey: 'presetGrill', url: IMG_GRILL },
+  { labelKey: 'presetHadzijski', url: IMG_HADZIJSKI },
+  { labelKey: 'presetDessert', url: IMG_DESSERT },
+  { labelKey: 'presetCoffee', url: IMG_COFFEE },
+  { labelKey: 'presetLemonade', url: IMG_LEMONADE },
 ];
 
 const PIE_COLORS = ['#0D6E52', '#1E293B', '#D97706', '#2563EB'];
@@ -155,7 +165,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
   const [movInvId, setMovInvId] = useState<string>('');
   const [movType, setMovType] = useState<InventoryMovementType>('incoming');
   const [movQty, setMovQty] = useState<number>(5);
-  const [movReason, setMovReason] = useState<string>('Supplier restock');
+  const [movReason, setMovReason] = useState<string>('');
 
   // Reservation quick-create form
   const [resGuest, setResGuest] = useState<string>('');
@@ -229,12 +239,12 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
     [filteredTransactions]
   );
   const bestSellers = useMemo(
-    () => buildBestSellingMeals(filteredOrders),
-    [filteredOrders]
+    () => buildBestSellingMeals(filteredOrders, language),
+    [filteredOrders, language]
   );
   const categoryPerf = useMemo(
-    () => buildCategoryPerformance(filteredOrders, menuItems, categories),
-    [filteredOrders, menuItems, categories]
+    () => buildCategoryPerformance(filteredOrders, menuItems, categories, language),
+    [filteredOrders, menuItems, categories, language]
   );
   const peakHours = useMemo(() => buildPeakHoursSeries(filteredOrders), [filteredOrders]);
   const invConsumption = useMemo(
@@ -245,10 +255,10 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
 
   const paymentSplitData = useMemo(
     () => [
-      { name: 'Cash', value: periodFin.cashRevenueBam },
-      { name: 'Online Card', value: periodFin.cardRevenueBam },
+      { name: t(language, 'payCashShort'), value: periodFin.cashRevenueBam },
+      { name: t(language, 'payOnlineCard'), value: periodFin.cardRevenueBam },
     ],
-    [periodFin]
+    [periodFin, language]
   );
 
   const openNewDishModal = () => {
@@ -279,7 +289,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
     e.preventDefault();
     if (!editingDish) return;
     await saveMenuItem(editingDish, isNewDish);
-    showToast(`${editingDish.nameEn} saved to menu.`);
+    showToast(tf(language, 'toastDishSaved', { name: getDishName(editingDish, language) }));
     setEditingDish(null);
   };
 
@@ -303,7 +313,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
     e.preventDefault();
     if (!editingInv) return;
     await saveInventoryItem(editingInv, isNewInv);
-    showToast(`${editingInv.nameEn} saved.`);
+    showToast(tf(language, 'toastInvSaved', { name: getInventoryName(editingInv, language) }));
     setEditingInv(null);
   };
 
@@ -311,15 +321,22 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
     e.preventDefault();
     if (!editingCat) return;
     await saveCategory(editingCat, isNewCat);
-    showToast(`${editingCat.nameEn} category saved.`);
+    showToast(
+      tf(language, 'toastCategorySaved', { name: getCategoryName(editingCat, language) })
+    );
     setEditingCat(null);
   };
 
   const handleRecordMovement = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeMovInvId || movQty <= 0) return;
-    await recordInventoryMovement(activeMovInvId, movType, movQty, movReason);
-    showToast('Inventory movement recorded.');
+    await recordInventoryMovement(
+      activeMovInvId,
+      movType,
+      movQty,
+      movReason.trim() || t(language, 'supplierRestockPlaceholder')
+    );
+    showToast(t(language, 'toastMovementRecorded'));
   };
 
   const handleCreateOwnerReservation = async (e: React.FormEvent) => {
@@ -334,10 +351,10 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
       tableNumber: tbl?.number || 0,
       date: resDate,
       timeSlot: resTime,
-      notes: 'Booked by manager',
+      notes: 'Kreirao menadžer',
     });
     setResGuest('');
-    showToast('Reservation created.');
+    showToast(t(language, 'toastReservationCreated'));
   };
 
   const searchedOrders = useMemo(() => {
@@ -362,10 +379,10 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h1 className="font-display text-2xl font-bold text-slate-900">
-                Executive Overview
+                {t(language, 'executiveOverview')}
               </h1>
               <p className="text-xs text-slate-500">
-                {restaurant.name} · Live operational &amp; financial snapshot
+                {restaurant.name} · {t(language, 'liveOperationalSnapshot')}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -374,7 +391,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                 onClick={() => onSelectTab('analytics')}
                 className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 min-h-[40px] text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
               >
-                Full Analytics
+                {t(language, 'fullAnalytics')}
               </button>
               <button
                 type="button"
@@ -397,19 +414,19 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                 {formatBam(todayFin.totalRevenueBam)}
               </p>
               <p className="mt-1 text-[11px] sm:text-xs text-slate-500 tabular-nums">
-                {todayFin.completedCount} settled tx
+                {todayFin.completedCount} {t(language, 'settledTx')}
               </p>
             </div>
 
             <div className="rounded-2xl border border-slate-200 bg-white p-3.5 sm:p-5 min-w-0">
               <p className="text-xs font-medium text-slate-500 truncate">
-                {t(language, 'totalOrders')} (Today)
+                {t(language, 'totalOrders')} ({t(language, 'todaySuffix')})
               </p>
               <p className="mt-1.5 sm:mt-2 font-mono text-lg sm:text-2xl font-bold text-slate-900 tabular-nums">
                 {todayOrders.length}
               </p>
               <p className="mt-1 text-[11px] sm:text-xs text-emerald-800 font-medium tabular-nums">
-                {activeOrders.length} currently active
+                {activeOrders.length} {t(language, 'currentlyActive')}
               </p>
             </div>
 
@@ -427,7 +444,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                 )}
               </p>
               <p className="mt-1 text-[11px] sm:text-xs text-slate-500 tabular-nums">
-                Avg serve time: {avgServeMin} min
+                {t(language, 'avgServeTimePrefix')} {avgServeMin} {t(language, 'minutes')}
               </p>
             </div>
 
@@ -443,7 +460,8 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                 {lowStockItems.length}
               </p>
               <p className="mt-1 text-[11px] sm:text-xs text-slate-500">
-                {reservations.filter((r) => r.status === 'confirmed').length} confirmed bookings
+                {reservations.filter((r) => r.status === 'confirmed').length}{' '}
+                {t(language, 'confirmedBookings')}
               </p>
             </div>
           </div>
@@ -452,7 +470,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6">
             <div className="lg:col-span-8 min-w-0 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
               <h2 className="font-display text-base font-bold text-slate-900 mb-4">
-                Revenue Over Time (BAM)
+                {t(language, 'revenueOverTime')}
               </h2>
               <div className="h-60 sm:h-64 w-full min-w-0">
                 <ResponsiveContainer width="100%" height="100%">
@@ -476,7 +494,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
 
             <div className="lg:col-span-4 min-w-0 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 space-y-3">
               <h2 className="font-display text-base font-bold text-slate-900">
-                Most Popular Meals
+                {t(language, 'mostPopularMeals')}
               </h2>
               <ul className="divide-y divide-slate-100">
                 {bestSellers.slice(0, 5).map((m, i) => (
@@ -485,7 +503,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                       {i + 1}. {m.name}
                     </span>
                     <span className="font-mono font-bold text-slate-900 tabular-nums shrink-0">
-                      {m.quantity} sold · {formatBam(m.revenue)}
+                      {m.quantity} {t(language, 'soldLabel')} · {formatBam(m.revenue)}
                     </span>
                   </li>
                 ))}
@@ -498,25 +516,25 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
             <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-3">
               <div className="flex items-center justify-between">
                 <h3 className="font-display text-base font-bold text-slate-900">
-                  Inventory Alerts
+                  {t(language, 'inventoryAlerts')}
                 </h3>
                 <button
                   type="button"
                   onClick={() => onSelectTab('stock')}
                   className="text-xs font-semibold text-emerald-800 cursor-pointer"
                 >
-                  Manage
+                  {t(language, 'manageBtn')}
                 </button>
               </div>
               {lowStockItems.length === 0 ? (
-                <p className="text-xs text-emerald-800">All ingredients above threshold.</p>
+                <p className="text-xs text-emerald-800">{t(language, 'allIngredientsAbove')}</p>
               ) : (
                 <ul className="divide-y divide-slate-100">
                   {lowStockItems.map((iv) => (
                     <li key={iv.id} className="py-2 flex items-center justify-between text-xs">
                       <span className="font-medium text-rose-900 flex items-center gap-1.5">
                         <AlertTriangle className="h-3.5 w-3.5 text-rose-600" />
-                        {iv.nameEn}
+                        {getInventoryName(iv, language)}
                       </span>
                       <span className="font-mono font-bold text-rose-700 tabular-nums">
                         {iv.currentStock} / {iv.minThreshold} {iv.unit}
@@ -530,14 +548,14 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
             <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-3">
               <div className="flex items-center justify-between">
                 <h3 className="font-display text-base font-bold text-slate-900">
-                  Recent Feedback
+                  {t(language, 'recentFeedback')}
                 </h3>
                 <button
                   type="button"
                   onClick={() => onSelectTab('feedback')}
                   className="text-xs font-semibold text-emerald-800 cursor-pointer"
                 >
-                  View All
+                  {t(language, 'viewAllBtn')}
                 </button>
               </div>
               <ul className="divide-y divide-slate-100">
@@ -557,14 +575,17 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
 
             <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-3">
               <h3 className="font-display text-base font-bold text-slate-900">
-                Recent Transactions
+                {t(language, 'recentTransactions')}
               </h3>
               <ul className="divide-y divide-slate-100">
                 {transactions.slice(0, 4).map((tx) => (
                   <li key={tx.id} className="py-2 flex items-center justify-between text-xs">
                     <div>
                       <span className="font-mono font-bold text-slate-900">{tx.orderCode}</span>
-                      <span className="text-slate-500"> · {tx.paymentMethod}</span>
+                      <span className="text-slate-500">
+                        {' '}
+                        · {getPaymentMethodLabel(tx.paymentMethod, language)}
+                      </span>
                     </div>
                     <span className="font-mono font-bold text-emerald-800 tabular-nums">
                       {formatBam(tx.amountBam)}
@@ -582,14 +603,14 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
         <div className="space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <h2 className="font-display text-xl font-bold text-slate-900">
-              All Orders ({searchedOrders.length})
+              {t(language, 'allOrdersTitle')} ({searchedOrders.length})
             </h2>
             <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
               <input
                 type="text"
                 value={orderSearch}
                 onChange={(e) => setOrderSearch(e.target.value)}
-                placeholder="Search ORD-ID or guest..."
+                placeholder={t(language, 'searchOrdOrGuest')}
                 className="w-full sm:w-56 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm min-h-[44px]"
               />
               <select
@@ -597,11 +618,11 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                 onChange={(e) => setOrderStatusFilter(e.target.value)}
                 className="w-full sm:w-auto rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm min-h-[44px]"
               >
-                <option value="all">All Statuses</option>
-                {['new', 'accepted', 'preparing', 'ready', 'served', 'completed', 'cancelled'].map(
+                <option value="all">{t(language, 'allStatuses')}</option>
+                {(['new', 'accepted', 'preparing', 'ready', 'served', 'completed', 'cancelled'] as OrderStatus[]).map(
                   (st) => (
                     <option key={st} value={st}>
-                      {st.toUpperCase()}
+                      {getOrderStatusLabel(st, language)}
                     </option>
                   )
                 )}
@@ -628,7 +649,9 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                     <p className="mt-1 text-xs font-semibold text-slate-800 truncate">
                       {o.customerName} ·{' '}
                       <span className="font-normal text-slate-500">
-                        {o.orderType === 'dine_in' ? `Table ${o.tableNumber}` : 'Takeaway'}
+                        {o.orderType === 'dine_in'
+                          ? `${t(language, 'tableLabel')} ${o.tableNumber}`
+                          : t(language, 'takeaway')}
                       </span>
                     </p>
                   </div>
@@ -637,18 +660,18 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                   </span>
                 </div>
                 <p className="text-xs text-slate-600 line-clamp-2">
-                  {o.items.map((i) => `${i.quantity}× ${i.nameEn}`).join(', ')}
+                  {o.items.map((i) => `${i.quantity}× ${getDishName(i, language)}`).join(', ')}
                 </p>
                 {!['completed', 'cancelled'].includes(o.status) && (
                   <div className="flex justify-end pt-1">
                     <button
                       type="button"
                       onClick={() =>
-                        updateOrderStatus(o.id, 'cancelled', undefined, 'Cancelled by manager')
+                        updateOrderStatus(o.id, 'cancelled', undefined, 'Otkazano od strane menadžera')
                       }
                       className="rounded-xl border border-rose-200 px-3 min-h-[38px] text-xs font-semibold text-rose-700 hover:bg-rose-50 cursor-pointer"
                     >
-                      Cancel
+                      {t(language, 'cancel')}
                     </button>
                   </div>
                 )}
@@ -661,13 +684,13 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
             <table className="w-full text-left text-sm">
               <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600">
                 <tr>
-                  <th className="px-4 py-3">Order ID</th>
-                  <th className="px-4 py-3">Guest &amp; Table</th>
-                  <th className="px-4 py-3">Items</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3">Payment</th>
-                  <th className="px-4 py-3 text-right">Total</th>
-                  <th className="px-4 py-3 text-right">Actions</th>
+                  <th className="px-4 py-3">{t(language, 'colOrderId')}</th>
+                  <th className="px-4 py-3">{t(language, 'colGuestTable')}</th>
+                  <th className="px-4 py-3">{t(language, 'colItems')}</th>
+                  <th className="px-4 py-3">{t(language, 'colStatus')}</th>
+                  <th className="px-4 py-3">{t(language, 'colPayment')}</th>
+                  <th className="px-4 py-3 text-right">{t(language, 'colTotal')}</th>
+                  <th className="px-4 py-3 text-right">{t(language, 'colActions')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -679,11 +702,13 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                     <td className="px-4 py-3 text-xs text-slate-700">
                       <p className="font-semibold text-slate-900">{o.customerName}</p>
                       <p className="text-slate-500">
-                        {o.orderType === 'dine_in' ? `Table ${o.tableNumber}` : 'Takeaway'}
+                        {o.orderType === 'dine_in'
+                          ? `${t(language, 'tableLabel')} ${o.tableNumber}`
+                          : t(language, 'takeaway')}
                       </p>
                     </td>
                     <td className="px-4 py-3 text-xs text-slate-600 max-w-xs truncate">
-                      {o.items.map((i) => `${i.quantity}× ${i.nameEn}`).join(', ')}
+                      {o.items.map((i) => `${i.quantity}× ${getDishName(i, language)}`).join(', ')}
                     </td>
                     <td className="px-4 py-3">
                       <OrderStatusBadge status={o.status} lang={language} />
@@ -698,10 +723,10 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                       {!['completed', 'cancelled'].includes(o.status) && (
                         <button
                           type="button"
-                          onClick={() => updateOrderStatus(o.id, 'cancelled', undefined, 'Cancelled by manager')}
+                          onClick={() => updateOrderStatus(o.id, 'cancelled', undefined, 'Otkazano od strane menadžera')}
                           className="rounded-lg border border-rose-200 px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-50 cursor-pointer"
                         >
-                          Cancel
+                          {t(language, 'cancel')}
                         </button>
                       )}
                     </td>
@@ -718,7 +743,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
         <div className="space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="font-display text-xl font-bold text-slate-900">
-              Menu &amp; Student Discount Manager ({menuItems.length})
+              {t(language, 'menuManagerTitle')} ({menuItems.length})
             </h2>
             <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
               <button
@@ -737,7 +762,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                 className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 min-h-[42px] text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
               >
                 <Plus className="h-4 w-4" />
-                <span>Add Category</span>
+                <span>{t(language, 'addCategoryBtn')}</span>
               </button>
               <button
                 type="button"
@@ -745,7 +770,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                 className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-800 px-4 min-h-[42px] text-xs font-semibold text-white hover:bg-emerald-900 cursor-pointer"
               >
                 <Plus className="h-4 w-4" />
-                <span>Add Dish</span>
+                <span>{t(language, 'addDishBtn')}</span>
               </button>
             </div>
           </div>
@@ -753,7 +778,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
           {/* Categories Strip */}
           <div className="rounded-2xl border border-slate-200 bg-white p-4">
             <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-3">
-              Menu Categories ({categories.length})
+              {t(language, 'menuCategoriesHeading')} ({categories.length})
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
               {[...categories]
@@ -777,7 +802,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                           cat.isActive ? 'text-emerald-800' : 'text-slate-400'
                         }`}
                       >
-                        {cat.isActive ? 'Active' : 'Hidden'}
+                        {cat.isActive ? t(language, 'activeBadge') : t(language, 'hiddenBadge')}
                       </span>
                       <button
                         type="button"
@@ -787,7 +812,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                         }}
                         className="rounded-lg border border-slate-200 bg-white px-2.5 min-h-[34px] text-xs font-medium text-slate-700 hover:bg-slate-100 cursor-pointer"
                       >
-                        Edit
+                        {t(language, 'edit')}
                       </button>
                     </div>
                   </div>
@@ -820,19 +845,21 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                     <div className="min-w-0 flex-1">
                       <div className="flex items-start justify-between gap-2">
                         <p className="text-sm font-bold text-slate-900 leading-tight truncate">
-                          {m.nameBs}
+                          {getDishName(m, language)}
                         </p>
                         {m.isAvailable ? (
                           <span className="shrink-0 text-[11px] font-semibold text-emerald-800">
-                            Available
+                            {t(language, 'availableBadge')}
                           </span>
                         ) : (
                           <span className="shrink-0 text-[11px] font-semibold text-rose-700">
-                            Paused
+                            {t(language, 'pausedBadge')}
                           </span>
                         )}
                       </div>
-                      <p className="text-xs text-slate-500 truncate">{m.nameEn}</p>
+                      <p className="text-xs text-slate-500 truncate">
+                        {language === 'bs' ? m.nameEn : m.nameBs}
+                      </p>
                       <p className="text-[11px] text-slate-500 mt-0.5 truncate">
                         {cat ? getCategoryName(cat, language) : m.categoryId}
                       </p>
@@ -842,7 +869,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                     <div className="flex items-baseline gap-2.5 font-mono text-xs tabular-nums">
                       <span className="font-bold text-slate-900">{formatBam(m.priceBam)}</span>
                       <span className="font-semibold text-emerald-800">
-                        Student {formatBam(m.studentPriceBam)}
+                        {t(language, 'studentShortLabel')} {formatBam(m.studentPriceBam)}
                       </span>
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
@@ -855,12 +882,12 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                         className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-3 min-h-[38px] text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
                       >
                         <Edit3 className="h-3.5 w-3.5" />
-                        <span>Edit</span>
+                        <span>{t(language, 'edit')}</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => deleteMenuItem(m.id)}
-                        aria-label={`Delete ${m.nameEn}`}
+                        aria-label={`${t(language, 'delete')} ${getDishName(m, language)}`}
                         className="inline-flex items-center justify-center rounded-xl border border-rose-200 w-[38px] min-h-[38px] text-xs font-medium text-rose-700 hover:bg-rose-50 cursor-pointer"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
@@ -877,12 +904,12 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
             <table className="w-full text-left text-sm">
               <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600">
                 <tr>
-                  <th className="px-4 py-3">Dish (BS / EN)</th>
-                  <th className="px-4 py-3">Category</th>
-                  <th className="px-4 py-3 text-right">Price</th>
-                  <th className="px-4 py-3 text-right">Student Price</th>
-                  <th className="px-4 py-3">Available</th>
-                  <th className="px-4 py-3 text-right">Actions</th>
+                  <th className="px-4 py-3">{t(language, 'colDish')}</th>
+                  <th className="px-4 py-3">{t(language, 'colCategory')}</th>
+                  <th className="px-4 py-3 text-right">{t(language, 'colPrice')}</th>
+                  <th className="px-4 py-3 text-right">{t(language, 'colStudentPrice')}</th>
+                  <th className="px-4 py-3">{t(language, 'colAvailable')}</th>
+                  <th className="px-4 py-3 text-right">{t(language, 'colActions')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -901,8 +928,12 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                             />
                           )}
                           <div>
-                            <p className="text-xs font-bold text-slate-900">{m.nameBs}</p>
-                            <p className="text-xs text-slate-500">{m.nameEn}</p>
+                            <p className="text-xs font-bold text-slate-900">
+                              {getDishName(m, language)}
+                            </p>
+                            <p className="text-xs text-slate-500">
+                              {language === 'bs' ? m.nameEn : m.nameBs}
+                            </p>
                           </div>
                         </div>
                       </td>
@@ -914,13 +945,17 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                       </td>
                       <td className="px-4 py-3 text-right font-mono text-xs text-emerald-800 font-semibold tabular-nums">
                         {formatBam(m.studentPriceBam)}
-                        {m.isStudentMenu && ' (Student)'}
+                        {m.isStudentMenu && ` (${t(language, 'studentShortLabel')})`}
                       </td>
                       <td className="px-4 py-3 text-xs">
                         {m.isAvailable ? (
-                          <span className="text-emerald-800 font-semibold">Yes</span>
+                          <span className="text-emerald-800 font-semibold">
+                            {t(language, 'yesLabel')}
+                          </span>
                         ) : (
-                          <span className="text-rose-700 font-semibold">Paused</span>
+                          <span className="text-rose-700 font-semibold">
+                            {t(language, 'pausedBadge')}
+                          </span>
                         )}
                       </td>
                       <td className="px-4 py-3 text-right space-x-2 whitespace-nowrap">
@@ -933,7 +968,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                           className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
                         >
                           <Edit3 className="h-3.5 w-3.5" />
-                          <span>Edit</span>
+                          <span>{t(language, 'edit')}</span>
                         </button>
                         <button
                           type="button"
@@ -957,7 +992,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
         <div className="space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="font-display text-xl font-bold text-slate-900">
-              Inventory &amp; Stock Ledger
+              {t(language, 'inventoryLedgerTitle')}
             </h2>
             <button
               type="button"
@@ -965,7 +1000,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
               className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-800 px-4 min-h-[42px] text-xs font-semibold text-white cursor-pointer"
             >
               <Plus className="h-4 w-4" />
-              <span>Add Ingredient</span>
+              <span>{t(language, 'addIngredientBtn')}</span>
             </button>
           </div>
 
@@ -976,11 +1011,11 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
               className="lg:col-span-4 min-w-0 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 space-y-4 h-fit"
             >
               <h3 className="font-display text-base font-bold text-slate-900">
-                Record Stock Movement
+                {t(language, 'recordStockMovement')}
               </h3>
               <div>
                 <label className="block text-xs font-medium text-slate-600 mb-1">
-                  Ingredient
+                  {t(language, 'ingredientLabel')}
                 </label>
                 <select
                   value={activeMovInvId}
@@ -989,7 +1024,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                 >
                   {inventory.map((iv) => (
                     <option key={iv.id} value={iv.id}>
-                      {iv.nameEn} ({iv.currentStock} {iv.unit})
+                      {getInventoryName(iv, language)} ({iv.currentStock} {iv.unit})
                     </option>
                   ))}
                 </select>
@@ -997,21 +1032,21 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-medium text-slate-600 mb-1">
-                    Type
+                    {t(language, 'movementTypeLabel')}
                   </label>
                   <select
                     value={movType}
                     onChange={(e) => setMovType(e.target.value as InventoryMovementType)}
                     className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm min-h-[44px]"
                   >
-                    <option value="incoming">Incoming (+)</option>
-                    <option value="consumed">Consumed (-)</option>
-                    <option value="adjustment">Adjustment</option>
+                    <option value="incoming">{t(language, 'movType_incoming')}</option>
+                    <option value="consumed">{t(language, 'movType_consumed')}</option>
+                    <option value="adjustment">{t(language, 'movType_adjustment')}</option>
                   </select>
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-slate-600 mb-1">
-                    Quantity
+                    {t(language, 'quantity')}
                   </label>
                   <input
                     type="number"
@@ -1025,13 +1060,13 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
               </div>
               <div>
                 <label className="block text-xs font-medium text-slate-600 mb-1">
-                  Reason / Supplier Note
+                  {t(language, 'reasonSupplierLabel')}
                 </label>
                 <input
                   type="text"
-                  required
                   value={movReason}
                   onChange={(e) => setMovReason(e.target.value)}
+                  placeholder={t(language, 'supplierRestockPlaceholder')}
                   className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm min-h-[44px]"
                 />
               </div>
@@ -1039,7 +1074,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                 type="submit"
                 className="w-full rounded-xl bg-slate-900 min-h-[44px] text-xs font-semibold text-white hover:bg-slate-800 cursor-pointer"
               >
-                Apply Movement
+                {t(language, 'applyMovementBtn')}
               </button>
             </form>
 
@@ -1053,22 +1088,24 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
                           <span className="text-sm font-semibold text-slate-900 truncate">
-                            {iv.nameEn}
+                            {getInventoryName(iv, language)}
                           </span>
                           {low ? (
                             <span className="rounded-md border border-rose-200 bg-rose-50 px-1.5 py-0.5 text-[11px] font-semibold text-rose-800 shrink-0">
-                              Low
+                              {t(language, 'lowBadge')}
                             </span>
                           ) : (
                             <span className="text-[11px] font-semibold text-emerald-800 shrink-0">
-                              OK
+                              {t(language, 'okBadge')}
                             </span>
                           )}
                         </div>
                         <p className="text-xs text-slate-500 truncate">{iv.supplier}</p>
                         <p className="text-xs font-mono text-slate-700 mt-0.5 tabular-nums">
                           {iv.currentStock} {iv.unit}{' '}
-                          <span className="text-slate-400">(Min {iv.minThreshold} {iv.unit})</span>
+                          <span className="text-slate-400">
+                            ({t(language, 'colMin')} {iv.minThreshold} {iv.unit})
+                          </span>
                         </p>
                       </div>
                       <button
@@ -1079,7 +1116,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                         }}
                         className="rounded-xl border border-slate-200 px-3 min-h-[38px] text-xs font-semibold text-slate-700 hover:bg-slate-50 shrink-0 cursor-pointer"
                       >
-                        Edit
+                        {t(language, 'edit')}
                       </button>
                     </div>
                   );
@@ -1090,12 +1127,12 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                 <table className="w-full text-left text-sm">
                   <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600">
                     <tr>
-                      <th className="px-4 py-3">Ingredient</th>
-                      <th className="px-4 py-3">Supplier</th>
-                      <th className="px-4 py-3 text-right">Stock</th>
-                      <th className="px-4 py-3 text-right">Min</th>
-                      <th className="px-4 py-3">Status</th>
-                      <th className="px-4 py-3 text-right">Edit</th>
+                      <th className="px-4 py-3">{t(language, 'ingredientLabel')}</th>
+                      <th className="px-4 py-3">{t(language, 'colSupplier')}</th>
+                      <th className="px-4 py-3 text-right">{t(language, 'colStock')}</th>
+                      <th className="px-4 py-3 text-right">{t(language, 'colMin')}</th>
+                      <th className="px-4 py-3">{t(language, 'colStatus')}</th>
+                      <th className="px-4 py-3 text-right">{t(language, 'edit')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -1104,7 +1141,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                       return (
                         <tr key={iv.id}>
                           <td className="px-4 py-3 text-xs font-semibold text-slate-900">
-                            {iv.nameEn}
+                            {getInventoryName(iv, language)}
                           </td>
                           <td className="px-4 py-3 text-xs text-slate-500">{iv.supplier}</td>
                           <td className="px-4 py-3 text-right font-mono text-xs font-bold tabular-nums">
@@ -1116,10 +1153,12 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                           <td className="px-4 py-3">
                             {low ? (
                               <span className="inline-flex items-center gap-1 rounded-md border border-rose-200 bg-rose-50 px-2 py-0.5 text-xs font-semibold text-rose-800">
-                                Low
+                                {t(language, 'lowBadge')}
                               </span>
                             ) : (
-                              <span className="text-xs font-medium text-emerald-800">OK</span>
+                              <span className="text-xs font-medium text-emerald-800">
+                                {t(language, 'okBadge')}
+                              </span>
                             )}
                           </td>
                           <td className="px-4 py-3 text-right">
@@ -1131,7 +1170,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                               }}
                               className="text-xs font-semibold text-slate-700 hover:text-slate-900 cursor-pointer"
                             >
-                              Edit
+                              {t(language, 'edit')}
                             </button>
                           </td>
                         </tr>
@@ -1147,7 +1186,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
           <div className="rounded-2xl border border-slate-200 bg-white overflow-hidden">
             <div className="border-b border-slate-200 px-4 sm:px-5 py-3.5">
               <h3 className="font-display text-base font-bold text-slate-900">
-                Inventory Movement History
+                {t(language, 'inventoryMovementHistory')}
               </h3>
             </div>
             <div className="md:hidden divide-y divide-slate-100">
@@ -1156,7 +1195,10 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                   <div className="min-w-0">
                     <p className="font-semibold text-slate-900 truncate">{m.itemName}</p>
                     <p className="text-slate-600 truncate mt-0.5">
-                      <span className="capitalize font-medium">{m.type}</span> · {m.reason}
+                      <span className="font-medium">
+                        {getInventoryMovementTypeLabel(m.type, language)}
+                      </span>{' '}
+                      · {m.reason}
                     </p>
                     <p className="font-mono text-[11px] text-slate-400 mt-0.5 tabular-nums">
                       {new Date(m.occurredAtMs).toLocaleString()}
@@ -1176,11 +1218,11 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
               <table className="w-full text-left text-xs">
                 <thead className="border-b border-slate-200 bg-slate-50 font-semibold text-slate-600">
                   <tr>
-                    <th className="px-4 py-2.5">Timestamp</th>
-                    <th className="px-4 py-2.5">Ingredient</th>
-                    <th className="px-4 py-2.5">Type</th>
-                    <th className="px-4 py-2.5 text-right">Delta</th>
-                    <th className="px-4 py-2.5">Reason</th>
+                    <th className="px-4 py-2.5">{t(language, 'colTimestamp')}</th>
+                    <th className="px-4 py-2.5">{t(language, 'ingredientLabel')}</th>
+                    <th className="px-4 py-2.5">{t(language, 'movementTypeLabel')}</th>
+                    <th className="px-4 py-2.5 text-right">{t(language, 'colDelta')}</th>
+                    <th className="px-4 py-2.5">{t(language, 'reasonLabel')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -1190,7 +1232,9 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                         {new Date(m.occurredAtMs).toLocaleString()}
                       </td>
                       <td className="px-4 py-2.5 font-semibold text-slate-900">{m.itemName}</td>
-                      <td className="px-4 py-2.5 capitalize">{m.type}</td>
+                      <td className="px-4 py-2.5">
+                        {getInventoryMovementTypeLabel(m.type, language)}
+                      </td>
                       <td
                         className={`px-4 py-2.5 text-right font-mono font-bold tabular-nums ${
                           m.quantityDelta >= 0 ? 'text-emerald-800' : 'text-rose-700'
@@ -1216,14 +1260,14 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
             className="lg:col-span-4 min-w-0 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 space-y-3 h-fit"
           >
             <h3 className="font-display text-base font-bold text-slate-900">
-              Create Reservation
+              {t(language, 'createReservationTitle')}
             </h3>
             <input
               type="text"
               required
               value={resGuest}
               onChange={(e) => setResGuest(e.target.value)}
-              placeholder="Guest full name"
+              placeholder={t(language, 'guestFullNamePlaceholder')}
               className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm min-h-[44px]"
             />
             <input
@@ -1231,7 +1275,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
               required
               value={resPhone}
               onChange={(e) => setResPhone(e.target.value)}
-              placeholder="Phone number"
+              placeholder={t(language, 'phonePlaceholder')}
               className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm min-h-[44px]"
             />
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
@@ -1261,9 +1305,9 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
               onChange={(e) => setResTableId(e.target.value)}
               className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm min-h-[44px]"
             >
-              {tables.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.label} ({t.capacity} seats)
+              {tables.map((tb) => (
+                <option key={tb.id} value={tb.id}>
+                  {tb.label} ({tb.capacity} {t(language, 'seatsLabel')})
                 </option>
               ))}
             </select>
@@ -1271,7 +1315,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
               type="submit"
               className="w-full rounded-xl bg-emerald-800 min-h-[44px] text-xs font-semibold text-white cursor-pointer"
             >
-              Add Confirmed Reservation
+              {t(language, 'addConfirmedReservation')}
             </button>
           </form>
 
@@ -1290,8 +1334,8 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                       <ReservationStatusBadge status={r.status} lang={language} />
                     </div>
                     <p className="text-xs text-slate-500 font-mono mt-0.5 tabular-nums break-words">
-                      {r.date} {r.timeSlot} · {r.partySize} guests · Table {r.tableNumber} ·{' '}
-                      {r.customerPhone}
+                      {r.date} {r.timeSlot} · {r.partySize} {t(language, 'guestsLabel')} ·{' '}
+                      {t(language, 'tableLabel')} {r.tableNumber} · {r.customerPhone}
                     </p>
                   </div>
                   <select
@@ -1301,9 +1345,9 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                     }
                     className="w-full sm:w-auto rounded-xl border border-slate-200 px-3 min-h-[42px] text-xs font-medium shrink-0"
                   >
-                    {['pending', 'confirmed', 'seated', 'completed', 'cancelled'].map((s) => (
+                    {(['pending', 'confirmed', 'seated', 'completed', 'cancelled'] as ReservationStatus[]).map((s) => (
                       <option key={s} value={s}>
-                        {s.toUpperCase()}
+                        {getReservationStatusLabel(s, language)}
                       </option>
                     ))}
                   </select>
@@ -1313,7 +1357,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
 
             <div className="rounded-2xl border border-slate-200 bg-white p-4">
               <h4 className="font-display text-sm font-bold text-slate-900 mb-3">
-                Table Floor Availability
+                {t(language, 'tableFloorAvailability')}
               </h4>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 {tables.map((tbl) => (
@@ -1336,9 +1380,9 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                       }
                       className="w-full rounded-lg border border-slate-200 px-2 py-1 text-xs"
                     >
-                      <option value="available">Available</option>
-                      <option value="reserved">Reserved</option>
-                      <option value="occupied">Occupied</option>
+                      <option value="available">{getTableStatusLabel('available', language)}</option>
+                      <option value="reserved">{getTableStatusLabel('reserved', language)}</option>
+                      <option value="occupied">{getTableStatusLabel('occupied', language)}</option>
                     </select>
                   </div>
                 ))}
@@ -1353,7 +1397,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <section className="space-y-3">
             <h2 className="font-display text-lg font-bold text-slate-900">
-              Customer Ratings ({reviews.length})
+              {t(language, 'customerRatingsTitle')} ({reviews.length})
             </h2>
             {reviews.map((rev) => (
               <div
@@ -1372,7 +1416,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                 <p className="text-sm text-slate-700">{rev.comment}</p>
                 {rev.ownerReply ? (
                   <p className="text-xs bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-slate-700">
-                    <strong>Replied:</strong> {rev.ownerReply}
+                    <strong>{t(language, 'repliedPrefix')}</strong> {rev.ownerReply}
                   </p>
                 ) : (
                   <div className="flex gap-2">
@@ -1382,7 +1426,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                       onChange={(e) =>
                         setReplyDrafts((p) => ({ ...p, [rev.id]: e.target.value }))
                       }
-                      placeholder="Write public reply..."
+                      placeholder={t(language, 'writePublicReplyPlaceholder')}
                       className="flex-1 rounded-xl border border-slate-200 px-3 py-1.5 text-xs"
                     />
                     <button
@@ -1390,12 +1434,12 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                       onClick={() => {
                         if (replyDrafts[rev.id]) {
                           replyToReview(rev.id, replyDrafts[rev.id]);
-                          showToast('Reply published.');
+                          showToast(t(language, 'toastReplyPublished'));
                         }
                       }}
                       className="rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white cursor-pointer"
                     >
-                      Reply
+                      {t(language, 'replyBtn')}
                     </button>
                   </div>
                 )}
@@ -1405,7 +1449,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
 
           <section className="space-y-3">
             <h2 className="font-display text-lg font-bold text-slate-900">
-              Complaints &amp; Issue Resolution ({complaints.length})
+              {t(language, 'complaintsResolutionTitle')} ({complaints.length})
             </h2>
             {complaints.map((cmp) => (
               <div
@@ -1414,8 +1458,8 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-sm font-bold text-slate-900">{cmp.subject}</span>
-                  <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-semibold capitalize">
-                    {cmp.status.replace('_', ' ')}
+                  <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-semibold">
+                    {getComplaintStatusLabel(cmp.status, language)}
                   </span>
                 </div>
                 <p className="text-xs text-slate-500">
@@ -1430,7 +1474,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                     onChange={(e) =>
                       setCmpDrafts((p) => ({ ...p, [cmp.id]: e.target.value }))
                     }
-                    placeholder="Resolution note..."
+                    placeholder={t(language, 'resolutionNotePlaceholder')}
                     className="flex-1 rounded-xl border border-slate-200 px-3 py-1.5 text-xs"
                   />
                   <select
@@ -1444,9 +1488,9 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                     }
                     className="rounded-xl border border-slate-200 px-2.5 py-1.5 text-xs font-medium"
                   >
-                    <option value="open">Open</option>
-                    <option value="in_review">In Review</option>
-                    <option value="resolved">Resolved</option>
+                    <option value="open">{getComplaintStatusLabel('open', language)}</option>
+                    <option value="in_review">{getComplaintStatusLabel('in_review', language)}</option>
+                    <option value="resolved">{getComplaintStatusLabel('resolved', language)}</option>
                   </select>
                 </div>
               </div>
@@ -1462,7 +1506,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
             <div className="flex items-center gap-2">
               <TrendingUp className="h-5 w-5 text-emerald-800" />
               <h2 className="font-display text-xl font-bold text-slate-900">
-                Business Analytics &amp; PMF Metrics
+                {t(language, 'businessAnalyticsTitle')}
               </h2>
             </div>
 
@@ -1513,19 +1557,19 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
           {/* Summary KPI Row */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
             <div className="rounded-2xl border border-slate-200 bg-white p-3.5 sm:p-4 min-w-0">
-              <p className="text-xs text-slate-500 truncate">Period Revenue</p>
+              <p className="text-xs text-slate-500 truncate">{t(language, 'periodRevenueLabel')}</p>
               <p className="mt-1 font-mono text-lg sm:text-xl font-bold text-slate-900 tabular-nums">
                 {formatBam(periodFin.totalRevenueBam)}
               </p>
             </div>
             <div className="rounded-2xl border border-slate-200 bg-white p-3.5 sm:p-4 min-w-0">
-              <p className="text-xs text-slate-500 truncate">Avg Serve Time</p>
+              <p className="text-xs text-slate-500 truncate">{t(language, 'avgServeTimeLabel')}</p>
               <p className="mt-1 font-mono text-lg sm:text-xl font-bold text-emerald-800 tabular-nums">
-                {avgServeMin} min
+                {avgServeMin} {t(language, 'minutes')}
               </p>
             </div>
             <div className="rounded-2xl border border-slate-200 bg-white p-3.5 sm:p-4 min-w-0">
-              <p className="text-xs text-slate-500 truncate">Online Card Share</p>
+              <p className="text-xs text-slate-500 truncate">{t(language, 'onlineCardShareLabel')}</p>
               <p className="mt-1 font-mono text-lg sm:text-xl font-bold text-slate-900 tabular-nums">
                 {periodFin.totalRevenueBam > 0
                   ? Math.round((periodFin.cardRevenueBam / periodFin.totalRevenueBam) * 100)
@@ -1534,7 +1578,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
               </p>
             </div>
             <div className="rounded-2xl border border-slate-200 bg-white p-3.5 sm:p-4 min-w-0">
-              <p className="text-xs text-slate-500 truncate">Orders in Period</p>
+              <p className="text-xs text-slate-500 truncate">{t(language, 'ordersInPeriodLabel')}</p>
               <p className="mt-1 font-mono text-lg sm:text-xl font-bold text-slate-900 tabular-nums">
                 {filteredOrders.length}
               </p>
@@ -1545,7 +1589,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
             <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
               <h3 className="font-display text-sm font-bold text-slate-900 mb-3">
-                Revenue &amp; Payment Split Over Time
+                {t(language, 'revenuePaymentSplitChart')}
               </h3>
               <div className="h-56 sm:h-64 min-w-0">
                 <ResponsiveContainer width="100%" height="100%">
@@ -1554,8 +1598,8 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                     <XAxis dataKey="date" tick={{ fontSize: 11 }} />
                     <YAxis tick={{ fontSize: 11 }} width={40} />
                     <Tooltip />
-                    <Bar dataKey="card" name="Online Card" fill="#0D6E52" radius={[4, 4, 0, 0]} />
-                    <Bar dataKey="cash" name="Cash" fill="#1E293B" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="card" name={t(language, 'payOnlineCard')} fill="#0D6E52" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="cash" name={t(language, 'payCashShort')} fill="#1E293B" radius={[4, 4, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -1563,7 +1607,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
 
             <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
               <h3 className="font-display text-sm font-bold text-slate-900 mb-3">
-                Best-Selling Dishes (Units Sold)
+                {t(language, 'bestSellingDishesChart')}
               </h3>
               <div className="h-56 sm:h-64 min-w-0">
                 <ResponsiveContainer width="100%" height="100%">
@@ -1580,7 +1624,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
 
             <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
               <h3 className="font-display text-sm font-bold text-slate-900 mb-3">
-                Peak Business Hours &amp; Payment Methods
+                {t(language, 'peakHoursPaymentChart')}
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="h-52 sm:h-60 min-w-0">
@@ -1618,7 +1662,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
 
             <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
               <h3 className="font-display text-sm font-bold text-slate-900 mb-3">
-                Category Revenue &amp; Inventory Consumption
+                {t(language, 'categoryRevenueInventoryChart')}
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <ul className="divide-y divide-slate-100 text-xs">
@@ -1652,12 +1696,12 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <div className="lg:col-span-5 min-w-0 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 space-y-4">
             <h3 className="font-display text-lg font-bold text-slate-900">
-              Restaurant &amp; Payment Configuration
+              {t(language, 'restaurantPaymentConfigTitle')}
             </h3>
             <div className="space-y-3 text-sm">
               <div>
                 <label className="block text-xs font-medium text-slate-600 mb-1">
-                  Restaurant Name
+                  {t(language, 'restaurantNameLabel')}
                 </label>
                 <input
                   type="text"
@@ -1669,7 +1713,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-medium text-slate-600 mb-1">
-                    Student Discount (%)
+                    {t(language, 'studentDiscountPctLabel')}
                   </label>
                   <input
                     type="number"
@@ -1686,7 +1730,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-slate-600 mb-1">
-                    PDV Tax Rate (%)
+                    {t(language, 'pdvTaxRatePctLabel')}
                   </label>
                   <input
                     type="number"
@@ -1703,12 +1747,16 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                 </div>
               </div>
               <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600">
-                <p className="font-semibold text-slate-900">Stripe Online Payment Readiness</p>
+                <p className="font-semibold text-slate-900">
+                  {t(language, 'stripeReadinessTitle')}
+                </p>
                 <p className="mt-1 break-words">
-                  Mode: <strong className="uppercase">{restaurant.paymentProviderMode}</strong>.
-                  To enable live card processing, configure{' '}
-                  <code className="font-mono break-all">VITE_STRIPE_PUBLISHABLE_KEY</code> and a backend{' '}
-                  <code className="font-mono break-all">/api/create-checkout-session</code> endpoint.
+                  {t(language, 'stripeReadinessPrefix')}{' '}
+                  <strong className="uppercase">{restaurant.paymentProviderMode}</strong>.{' '}
+                  {t(language, 'stripeReadinessBody')}{' '}
+                  <code className="font-mono break-all">VITE_STRIPE_PUBLISHABLE_KEY</code>{' '}
+                  {t(language, 'stripeReadinessBodyAnd')}{' '}
+                  <code className="font-mono break-all">/api/create-checkout-session</code>.
                 </p>
               </div>
             </div>
@@ -1718,7 +1766,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
             <div className="border-b border-slate-200 px-4 sm:px-5 py-4 flex items-center gap-2">
               <Users className="h-4 w-4 text-emerald-800" />
               <h3 className="font-display text-base font-bold text-slate-900">
-                Staff &amp; User Role Assignments
+                {t(language, 'staffRoleAssignmentsTitle')}
               </h3>
             </div>
             {/* Mobile Staff Cards */}
@@ -1740,7 +1788,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                           updateUserRole(u.uid, u.role, e.target.checked)
                         }
                       />
-                      <span>Student</span>
+                      <span>{t(language, 'studentShortLabel')}</span>
                     </label>
                   </div>
                   <select
@@ -1770,10 +1818,10 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
               <table className="w-full text-left text-xs">
                 <thead className="border-b border-slate-200 bg-slate-50 font-semibold text-slate-600">
                   <tr>
-                    <th className="px-4 py-3">User</th>
-                    <th className="px-4 py-3">Email</th>
-                    <th className="px-4 py-3">Student</th>
-                    <th className="px-4 py-3">Role</th>
+                    <th className="px-4 py-3">{t(language, 'colUser')}</th>
+                    <th className="px-4 py-3">{t(language, 'colEmail')}</th>
+                    <th className="px-4 py-3">{t(language, 'colStudent')}</th>
+                    <th className="px-4 py-3">{t(language, 'colRole')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -1831,7 +1879,9 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
           >
             <div className="flex items-center justify-between">
               <h3 className="font-display text-lg font-bold text-slate-900">
-                {isNewDish ? 'Add Menu Item' : `Edit ${editingDish.nameEn}`}
+                {isNewDish
+                  ? t(language, 'addMenuItemTitle')
+                  : `${t(language, 'editDishPrefix')} ${getDishName(editingDish, language)}`}
               </h3>
               <button
                 type="button"
@@ -1845,7 +1895,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label className="block text-xs font-medium text-slate-600 mb-1">
-                  Name (Bosnian)
+                  {t(language, 'nameBsLabel')}
                 </label>
                 <input
                   type="text"
@@ -1859,7 +1909,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
               </div>
               <div>
                 <label className="block text-xs font-medium text-slate-600 mb-1">
-                  Name (English)
+                  {t(language, 'nameEnLabel')}
                 </label>
                 <input
                   type="text"
@@ -1873,7 +1923,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
               </div>
               <div>
                 <label className="block text-xs font-medium text-slate-600 mb-1">
-                  Name (German)
+                  {t(language, 'nameDeLabel')}
                 </label>
                 <input
                   type="text"
@@ -1890,7 +1940,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label className="block text-xs font-medium text-slate-600 mb-1">
-                  Description (BS)
+                  {t(language, 'descBsLabel')}
                 </label>
                 <input
                   type="text"
@@ -1903,7 +1953,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
               </div>
               <div>
                 <label className="block text-xs font-medium text-slate-600 mb-1">
-                  Description (EN)
+                  {t(language, 'descEnLabel')}
                 </label>
                 <input
                   type="text"
@@ -1916,7 +1966,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
               </div>
               <div>
                 <label className="block text-xs font-medium text-slate-600 mb-1">
-                  Description (DE)
+                  {t(language, 'descDeLabel')}
                 </label>
                 <input
                   type="text"
@@ -1932,7 +1982,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               <div>
                 <label className="block text-xs font-medium text-slate-600 mb-1">
-                  Category
+                  {t(language, 'colCategory')}
                 </label>
                 <select
                   value={editingDish.categoryId}
@@ -1943,14 +1993,14 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                 >
                   {categories.map((c) => (
                     <option key={c.id} value={c.id}>
-                      {c.nameEn}
+                      {getCategoryName(c, language)}
                     </option>
                   ))}
                 </select>
               </div>
               <div>
                 <label className="block text-xs font-medium text-slate-600 mb-1">
-                  Price (BAM)
+                  {t(language, 'priceBamLabel')}
                 </label>
                 <input
                   type="number"
@@ -1970,7 +2020,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
               </div>
               <div>
                 <label className="block text-xs font-medium text-slate-600 mb-1">
-                  Student Price (BAM)
+                  {t(language, 'studentPriceBamLabel')}
                 </label>
                 <input
                   type="number"
@@ -1988,7 +2038,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
               </div>
               <div>
                 <label className="block text-xs font-medium text-slate-600 mb-1">
-                  Prep Min
+                  {t(language, 'prepMinLabel')}
                 </label>
                 <input
                   type="number"
@@ -2008,7 +2058,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
 
             <div>
               <label className="block text-xs font-medium text-slate-600 mb-1">
-                Dish Photography Preset or Image URL
+                {t(language, 'dishPhotoPresetLabel')}
               </label>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <select
@@ -2019,8 +2069,8 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                   className="rounded-xl border border-slate-200 px-3 py-2 text-xs"
                 >
                   {IMAGE_PRESETS.map((p) => (
-                    <option key={p.label} value={p.url}>
-                      {p.label}
+                    <option key={p.labelKey} value={p.url}>
+                      {t(language, p.labelKey)}
                     </option>
                   ))}
                 </select>
@@ -2030,7 +2080,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                   onChange={(e) =>
                     setEditingDish({ ...editingDish, imageUrl: e.target.value })
                   }
-                  placeholder="/src/assets/images/... or https://..."
+                  placeholder={t(language, 'photoUrlPlaceholder')}
                   className="rounded-xl border border-slate-200 px-3 py-2 text-xs"
                 />
               </div>
@@ -2045,7 +2095,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                     setEditingDish({ ...editingDish, isStudentMenu: e.target.checked })
                   }
                 />
-                <span>Featured on Student Menu</span>
+                <span>{t(language, 'featuredStudentMenu')}</span>
               </label>
               <label className="flex items-center gap-2 font-medium cursor-pointer">
                 <input
@@ -2055,13 +2105,13 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                     setEditingDish({ ...editingDish, isAvailable: e.target.checked })
                   }
                 />
-                <span>Available for Ordering</span>
+                <span>{t(language, 'availableForOrdering')}</span>
               </label>
             </div>
 
             <div>
               <label className="block text-xs font-medium text-slate-600 mb-1.5">
-                Allergens
+                {t(language, 'allergensLabel')}
               </label>
               <div className="flex flex-wrap gap-2">
                 {(['gluten', 'dairy', 'nuts', 'eggs', 'soy', 'sesame', 'celery'] as AllergenCode[]).map(
@@ -2085,7 +2135,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                             : 'border-slate-200 text-slate-700'
                         }`}
                       >
-                        {alg}
+                        {getAllergenLabel(alg, language)}
                       </button>
                     );
                   }
@@ -2099,13 +2149,13 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                 onClick={() => setEditingDish(null)}
                 className="flex-1 rounded-xl border border-slate-200 py-3 text-xs font-semibold text-slate-700 cursor-pointer"
               >
-                Cancel
+                {t(language, 'cancel')}
               </button>
               <button
                 type="submit"
                 className="flex-1 rounded-xl bg-emerald-800 py-3 text-xs font-semibold text-white hover:bg-emerald-900 cursor-pointer"
               >
-                Save Dish
+                {t(language, 'saveDishBtn')}
               </button>
             </div>
           </form>
@@ -2121,7 +2171,9 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
           >
             <div className="flex items-center justify-between">
               <h3 className="font-display text-lg font-bold text-slate-900">
-                {isNewInv ? 'Add Ingredient' : `Edit ${editingInv.nameEn}`}
+                {isNewInv
+                  ? t(language, 'addIngredientModalTitle')
+                  : `${t(language, 'editInvPrefix')} ${getInventoryName(editingInv, language)}`}
               </h3>
               <button
                 type="button"
@@ -2134,13 +2186,13 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
             <input
               type="text"
               required
-              placeholder="Name (English)"
-              value={editingInv.nameEn}
+              placeholder={t(language, 'nameBsLabel')}
+              value={editingInv.nameBs}
               onChange={(e) =>
                 setEditingInv({
                   ...editingInv,
-                  nameEn: e.target.value,
-                  nameBs: editingInv.nameBs || e.target.value,
+                  nameBs: e.target.value,
+                  nameEn: editingInv.nameEn || e.target.value,
                   nameDe: editingInv.nameDe || e.target.value,
                 })
               }
@@ -2148,14 +2200,23 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
             />
             <input
               type="text"
-              placeholder="Supplier"
+              placeholder={t(language, 'nameEnLabel')}
+              value={editingInv.nameEn}
+              onChange={(e) => setEditingInv({ ...editingInv, nameEn: e.target.value })}
+              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+            />
+            <input
+              type="text"
+              placeholder={t(language, 'supplierLabel')}
               value={editingInv.supplier}
               onChange={(e) => setEditingInv({ ...editingInv, supplier: e.target.value })}
               className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
             />
             <div className="grid grid-cols-3 gap-2">
               <div>
-                <label className="block text-xs text-slate-600 mb-1">Unit</label>
+                <label className="block text-xs text-slate-600 mb-1">
+                  {t(language, 'unitLabel')}
+                </label>
                 <select
                   value={editingInv.unit}
                   onChange={(e) =>
@@ -2171,7 +2232,9 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                 </select>
               </div>
               <div>
-                <label className="block text-xs text-slate-600 mb-1">Stock</label>
+                <label className="block text-xs text-slate-600 mb-1">
+                  {t(language, 'colStock')}
+                </label>
                 <input
                   type="number"
                   step="0.1"
@@ -2183,7 +2246,9 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                 />
               </div>
               <div>
-                <label className="block text-xs text-slate-600 mb-1">Min Alert</label>
+                <label className="block text-xs text-slate-600 mb-1">
+                  {t(language, 'minAlertLabel')}
+                </label>
                 <input
                   type="number"
                   step="0.1"
@@ -2200,7 +2265,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
               className="w-full rounded-xl bg-emerald-800 py-3 text-xs font-semibold text-white cursor-pointer"
             >
               <CheckCircle2 className="inline h-4 w-4 mr-1" />
-              Save Ingredient
+              {t(language, 'saveIngredientBtn')}
             </button>
           </form>
         </div>
@@ -2214,7 +2279,9 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
           >
             <div className="flex items-center justify-between">
               <h3 className="font-display text-lg font-bold text-slate-900">
-                {isNewCat ? 'Add Category' : `Edit ${editingCat.nameEn}`}
+                {isNewCat
+                  ? t(language, 'addCategoryModalTitle')
+                  : `${t(language, 'editDishPrefix')} ${getCategoryName(editingCat, language)}`}
               </h3>
               <button
                 type="button"
@@ -2228,7 +2295,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
               <input
                 type="text"
                 required
-                placeholder="Name (Bosnian)"
+                placeholder={t(language, 'nameBsLabel')}
                 value={editingCat.nameBs}
                 onChange={(e) => setEditingCat({ ...editingCat, nameBs: e.target.value })}
                 className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
@@ -2236,7 +2303,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
               <input
                 type="text"
                 required
-                placeholder="Name (English)"
+                placeholder={t(language, 'nameEnLabel')}
                 value={editingCat.nameEn}
                 onChange={(e) => setEditingCat({ ...editingCat, nameEn: e.target.value })}
                 className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
@@ -2244,14 +2311,16 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
               <input
                 type="text"
                 required
-                placeholder="Name (German)"
+                placeholder={t(language, 'nameDeLabel')}
                 value={editingCat.nameDe}
                 onChange={(e) => setEditingCat({ ...editingCat, nameDe: e.target.value })}
                 className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
               />
               <div className="grid grid-cols-2 gap-3 items-center">
                 <div>
-                  <label className="block text-xs text-slate-600 mb-1">Sort Order</label>
+                  <label className="block text-xs text-slate-600 mb-1">
+                    {t(language, 'sortOrderLabel')}
+                  </label>
                   <input
                     type="number"
                     min={0}
@@ -2271,7 +2340,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                       setEditingCat({ ...editingCat, isActive: e.target.checked })
                     }
                   />
-                  <span>Active on Menu</span>
+                  <span>{t(language, 'activeOnMenuLabel')}</span>
                 </label>
               </div>
             </div>
@@ -2281,13 +2350,13 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                 onClick={() => setEditingCat(null)}
                 className="flex-1 rounded-xl border border-slate-200 py-3 text-xs font-semibold text-slate-700 cursor-pointer"
               >
-                Cancel
+                {t(language, 'cancel')}
               </button>
               <button
                 type="submit"
                 className="flex-1 rounded-xl bg-emerald-800 py-3 text-xs font-semibold text-white hover:bg-emerald-900 cursor-pointer"
               >
-                Save Category
+                {t(language, 'saveCategoryBtn')}
               </button>
             </div>
           </form>
